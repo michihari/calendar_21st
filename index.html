@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>読み書きカレンダー</title>
+<meta name="claude:search" content="予定の登録、月間目標、読書記録と執筆記録を一つのカレンダーで管理する個人用の記録アプリ。日付を選んで予定や読んだページ数、書いた文字数を入力すると、週・月・年ごとの統計グラフと目標の達成率が見られる。読書ログ、執筆ログ、習慣トラッカーに近い。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#EEF1F3;--card:#fff;--ink:#1A2733;--mute:#66767F;--line:#D6DCE0;--read:#2D6A9F;--write:#D08A1E;--ev:#7B5EA7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+.app{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:800 clamp(26px,5vw,38px)/1.2 "Shippori Mincho","Yu Mincho",serif;margin:0;letter-spacing:.02em}
+h2{font:600 18px/1.4 "Shippori Mincho","Yu Mincho",serif;margin:0 0 10px}
+h3{font-size:14px;margin:0 0 6px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--read);outline-offset:2px}
+.nav{display:flex;gap:6px}
+.tabs,.seg{display:flex;gap:4px;margin:16px 0;border-bottom:1px solid var(--line)}
+.seg{border:0;margin:0 0 14px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 16px;font-weight:500;color:var(--mute)}
+.tabs button.on{color:var(--ink);border-color:var(--ink);font-weight:700}
+.seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.cols{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.pn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wh{background:var(--card);text-align:center;padding:6px 0;font-size:13px;font-weight:700;color:var(--mute)}
+.wh.su{color:#C2503F}.wh.sa{color:var(--read)}
+.cell{background:var(--card);border:0;border-radius:0;min-height:92px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:2px;position:relative;overflow:hidden;min-width:0}
+.cell.blank{background:var(--bg);cursor:default}
+.cell.today .dn{background:var(--ink);color:var(--card);border-radius:10px}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--read)}
+.dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 6px;line-height:20px}
+.ch{font-size:11px;line-height:1.4;padding:0 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ch.ev{background:color-mix(in srgb,var(--ev) 18%,transparent)}
+.ch.rd{background:color-mix(in srgb,var(--read) 20%,transparent)}
+.ch.wr{background:color-mix(in srgb,var(--write) 24%,transparent)}
+.mb{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex}
+.mb i:first-child{background:var(--read)}.mb i:last-child{background:var(--write)}
+@media(max-width:640px){.cell{min-height:64px}.ch{font-size:0;width:7px;height:7px;padding:0;border-radius:50%;display:inline-block;margin-right:2px}.ch.ev{background:var(--ev)}.ch.rd{background:var(--read)}.ch.wr{background:var(--write)}}
+.items{list-style:none;margin:0 0 12px;padding:0}
+.it{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.it span.t{flex:1;min-width:0;overflow-wrap:anywhere}
+.tag{font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;color:#fff;flex:none}
+.tag.ev{background:var(--ev)}.tag.read{background:var(--read)}.tag.write{background:var(--write)}
+.x{border:0;background:none;color:var(--mute);padding:0 6px;font-size:18px}
+.frm{display:grid;gap:8px}
+.frm input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px}
+.frm .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
+.mt{color:var(--mute);font-size:13px;margin:4px 0}
+.gb{margin:0 0 12px}.gh{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+.trk{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.trk i{display:block;height:100%;background:var(--read)}
+.gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.gf label{font-size:13px;color:var(--mute);display:block}
+.gf input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sl{font-size:13px;color:var(--mute)}.sv{font:800 24px/1.3 "Shippori Mincho",serif}.ss{font-size:12px;color:var(--mute)}
+svg{width:100%;height:auto;display:block}
+.gl{stroke:var(--line);stroke-width:1}.ax{font-size:11px;fill:var(--mute)}
+.lg{display:flex;gap:14px;font-size:13px;margin-top:6px}.lg i,.rb i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.r{background:var(--read)}.w{background:var(--write)}
+.rb{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0}.rb i{height:100%;margin:0;border-radius:0}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.two2{grid-template-columns:1fr}}
+.tr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tr span:first-child{overflow-wrap:anywhere}
+.td{display:flex;align-items:center;gap:8px;padding:4px 0}.td input[type=checkbox]{width:18px;height:18px}
+.td.done span{text-decoration:line-through;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1 id="ttl"></h1>
+<div class="nav"><button data-act="prev" aria-label="前へ">‹</button><button data-act="now">今日</button><button data-act="next" aria-label="次へ">›</button></div>
+</header>
+<nav class="tabs" id="tabs">
+<button data-act="tab" data-v="cal">カレンダー</button><button data-act="tab" data-v="goal">月間目標</button><button data-act="tab" data-v="stats">統計</button>
+</nav>
+<main id="main"></main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let S={ev:[],lg:[],goals:{}};
+try{const x=JSON.parse(localStorage.getItem('yomikaki-v1'));if(x)S=x}catch(e){}
+S.ev=S.ev||[];S.lg=S.lg||[];S.goals=S.goals||{};
+const save=()=>{try{localStorage.setItem('yomikaki-v1',JSON.stringify(S))}catch(e){}};
+const P2=n=>String(n).padStart(2,'0');
+const K=d=>d.getFullYear()+'-'+P2(d.getMonth()+1)+'-'+P2(d.getDate());
+const D=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const addM=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,1);
+const WD=['日','月','火','水','木','金','土'];
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const hm=m=>m>=60?Math.floor(m/60)+'時間'+(m%60?m%60+'分':''):Math.round(m)+'分';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const gget=ym=>S.goals[ym]||(S.goals[ym]={pages:0,chars:0,mins:0,todos:[]});
+let tab='cal',R=new Date(),sel=K(new Date()),ft='ev',P='week';
+
+function agg(a,b){const r={rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
+ S.lg.forEach(l=>{if(l.date<a||l.date>b)return;r.days.add(l.date);
+  if(l.type==='read'){r.rp+=l.amt;r.rm+=l.min;const o=r.bk[l.name]||(r.bk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}
+  else{r.wc+=l.amt;r.wm+=l.min;const o=r.wk[l.name]||(r.wk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}});
+ S.ev.forEach(e=>{if(e.date>=a&&e.date<=b)r.ev++});return r}
+
+function range(){let a,b,bk=[],t,pa,pb;
+ if(P==='week'){const s=addD(R,-R.getDay()),e=addD(s,6);a=K(s);b=K(e);
+  for(let i=0;i<7;i++){const d=addD(s,i);bk.push({l:WD[i]+' '+d.getDate(),a:K(d),b:K(d)})}
+  t=`${s.getMonth()+1}月${s.getDate()}日〜${e.getMonth()+1}月${e.getDate()}日`;pa=K(addD(s,-7));pb=K(addD(s,-1))}
+ else if(P==='month'){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).getDate();
+  a=K(new Date(y,m,1));b=K(new Date(y,m,n));
+  for(let i=1;i<=n;i++){const k=K(new Date(y,m,i));bk.push({l:i,a:k,b:k})}
+  t=`${y}年${m+1}月`;pa=K(new Date(y,m-1,1));pb=K(new Date(y,m,0))}
+ else{const y=R.getFullYear();a=y+'-01-01';b=y+'-12-31';
+  for(let i=0;i<12;i++)bk.push({l:(i+1)+'月',a:K(new Date(y,i,1)),b:K(new Date(y,i+1,0))});
+  t=y+'年';pa=(y-1)+'-01-01';pb=(y-1)+'-12-31'}
+ return{a,b,bk,t,pa,pb}}
+
+function pbar(l,v,t,u){const p=t?Math.min(100,v/t*100):0;
+ return `<div class="gb"><div class="gh"><span>${l}</span><span>${fmt(v)}${t?' / '+fmt(t)+u+'（'+Math.round(v/t*100)+'%）':u}</span></div><div class="trk"><i style="width:${p}%"></i></div></div>`}
+
+function chart(bk,key,col){const W=640,H=190,pl=44,pb=22,pt=8,w=W-pl,h=H-pb-pt;
+ const data=bk.map(x=>agg(x.a,x.b));const mx=Math.max(key==='rp'?20:1000,...data.map(d=>d[key]));
+ const step=bk.length>14?5:1,bw=w/bk.length;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="記録量の推移">`;
+ for(let i=0;i<=2;i++){const y=pt+h-h*i/2;s+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" class="gl"/><text x="${pl-6}" y="${y+4}" text-anchor="end" class="ax">${Math.round(mx*i/2)}</text>`}
+ data.forEach((d,i)=>{const x=pl+i*bw+bw*.18,ww=bw*.64,hr=h*d[key]/mx;
+  s+=`<rect x="${x}" y="${pt+h-hr}" width="${ww}" height="${hr}" fill="var(--${col})"/>`;
+  if(i%step===0||bk.length<=12)s+=`<text x="${x+ww/2}" y="${H-6}" text-anchor="middle" class="ax">${bk[i].l}</text>`});
+ return s+'</svg>'}
+
+function goalStrip(){const ym=K(R).slice(0,7),t=(S.goals[ym]||{}).todos||[];
+ if(!t.length)return `<div class="pn"><p class="mt" style="margin:0">今月の目標がまだありません。「月間目標」タブでやることリストを作りましょう。</p></div>`;
+ return `<div class="pn">${pbar('今月の目標',t.filter(x=>x.done).length,t.length,'件')}</div>`}
+
+function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).getDate(),lead=new Date(y,m,1).getDay(),cells=Math.ceil((lead+n)/7)*7,today=K(new Date());
+ const by={};const day=k=>by[k]||(by[k]={ev:[],rp:0,wc:0,rm:0,wm:0});
+ S.ev.forEach(e=>day(e.date).ev.push(e));
+ S.lg.forEach(l=>{const o=day(l.date);if(l.type==='read'){o.rp+=l.amt;o.rm+=l.min}else{o.wc+=l.amt;o.wm+=l.min}});
+ let g=WD.map((w,i)=>`<div class="wh ${i==0?'su':i==6?'sa':''}">${w}</div>`).join('');
+ for(let i=0;i<cells;i++){const d=i-lead+1;if(d<1||d>n){g+='<div class="cell blank"></div>';continue}
+  const k=K(new Date(y,m,d)),o=by[k]||{ev:[],rp:0,wc:0,rm:0,wm:0};
+  const evs=o.ev.slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  g+=`<button class="cell ${k===today?'today':''} ${k===sel?'sel':''}" data-act="day" data-v="${k}" aria-label="${m+1}月${d}日"><span class="dn">${d}</span>`
+   +evs.slice(0,2).map(e=>`<span class="ch ev">${esc((e.time?e.time+' ':'')+e.title)}</span>`).join('')
+   +(evs.length>2?`<span class="ch ev">ほか${evs.length-2}件</span>`:'')
+   +(o.rp?`<span class="ch rd">読 ${fmt(o.rp)}p</span>`:'')+(o.wc?`<span class="ch wr">書 ${fmt(o.wc)}字</span>`:'')
+   +`</button>`}
+ return `<div class="cols"><div>${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
+
+function dayView(){const d=D(sel),ev=S.ev.filter(e=>e.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),lg=S.lg.filter(l=>l.date===sel);
+ const li=ev.map(e=>`<li class="it"><span class="tag ev">予定</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span><button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button></li>`).join('')
+  +lg.map(l=>`<li class="it"><span class="tag ${l.type}">${l.type==='read'?'読書':'執筆'}</span><span class="t">${esc(l.name)}　${fmt(l.amt)}${l.type==='read'?'ページ':'字'}</span><button class="x" data-act="del" data-v="lg" data-id="${l.id}" aria-label="削除">×</button></li>`).join('');
+ const names=[...new Set(S.lg.filter(l=>l.type===ft).map(l=>l.name))].map(n=>`<option value="${esc(n)}">`).join('');
+ const ph={ev:['予定のタイトル'],read:['書名','ページ数'],write:['作品名','文字数']}[ft];
+ return `<section class="pn"><h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）</h2>
+ <ul class="items">${li||'<li class="mt">この日の記録はまだありません。下のフォームから追加できます。</li>'}</ul>
+ <div class="seg">${[['ev','予定'],['read','読書'],['write','執筆']].map(([k,l])=>`<button data-act="ft" data-v="${k}" class="${ft===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="frm"><input name="n" placeholder="${ph[0]}" list="dl" autocomplete="off"><datalist id="dl">${names}</datalist>
+ ${ft==='ev'?'<input name="t" type="time" aria-label="開始時刻">':`<input name="a" type="number" min="1" inputmode="numeric" placeholder="${ph[1]}">`}
+ <button class="go" data-act="add">${ft==='ev'?'予定を追加':'記録を追加'}</button></div></section>`}
+
+function goalsView(){const ym=K(R).slice(0,7),g=gget(ym),dn=g.todos.filter(t=>t.done).length;
+ 
+ 
+ return `<div class="cols"><section class="pn"><h2>${R.getMonth()+1}月の目標</h2>
+ 
+ 
+ 
+ 
+ ${g.todos.map((t,i)=>`<div class="td ${t.done?'done':''}"><input type="checkbox" data-todo="${i}" ${t.done?'checked':''} aria-label="完了"><span style="flex:1">${esc(t.t)}</span><button class="x" data-act="tododel" data-v="${i}" aria-label="削除">×</button></div>`).join('')||'<p class="mt">「1冊読み終える」「第3章を書き上げる」など、数字にしにくい目標を追加できます。</p>'}
+ <div class="frm" style="grid-template-columns:1fr auto;margin-top:8px"><input id="tdn" placeholder="新しい目標"><button class="go" data-act="todoadd">追加</button></div></section>
+ <section class="pn"><h2>達成状況</h2>${pbar('完了した目標',dn,g.todos.length,'件')}
+ </section></div>`}
+
+function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>b?'前の期間比 '+(a>=b?'+':'')+Math.round((a-b)/b*100)+'%':'前の期間の記録なし';
+ const all=new Set(S.lg.map(l=>l.date));
+ let st=0,d=new Date();if(!all.has(K(d)))d=addD(d,-1);while(all.has(K(d))){st++;d=addD(d,-1)}
+ const ad=r.days.size;
+ let gt=0,gd=0;
+ if(P==='month'){const o=(S.goals[K(R).slice(0,7)]||{}).todos||[];gt=o.length;gd=o.filter(t=>t.done).length}
+ else if(P==='year')Object.entries(S.goals).forEach(([k,o])=>{if(k.startsWith(R.getFullYear()+'-')){gt+=(o.todos||[]).length;gd+=(o.todos||[]).filter(t=>t.done).length}});
+ const card=(l,v,s)=>`<div class="st"><div class="sl">${l}</div><div class="sv">${v}</div><div class="ss">${s||'&nbsp;'}</div></div>`;
+ const tbl=(h,o,u)=>{const a=Object.entries(o).sort((x,y)=>y[1].a-x[1].a).slice(0,5);
+  return `<div><h3>${h}</h3>${a.length?a.map(([n,v])=>`<div class="tr"><span>${esc(n)}</span><span>${fmt(v.a)}${u}</span></div>`).join(''):'<p class="mt">この期間の記録はありません</p>'}</div>`};
+ const hasS=S.lg.some(l=>l.sample);
+ return `<div class="seg">${[['week','週'],['month','月'],['year','年']].map(([k,l])=>`<button data-act="per" data-v="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}
+ 
+ ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}</div>
+ <div class="two2"><section class="pn"><h2>読書ページ数の推移</h2>${chart(g.bk,'rp','read')}</section><section class="pn"><h2>執筆文字数の推移</h2>${chart(g.bk,'wc','write')}</section></div>
+ <section class="pn"><h2>目標の達成状況</h2>${gt?pbar('完了した目標',gd,gt,'件'):'<p class="mt">月または年の表示で、月間目標の達成状況が見られます。</p>'}</section>
+ 
+ 
+ 
+ <section class="pn two2">${tbl('読んだ本',r.bk,'ページ')}${tbl('書いた作品',r.wk,'字')}</section>
+ <p class="mt">${S.lg.length?'':'記録がまだありません。カレンダーで日付を選んで追加するか、サンプルで表示を確認できます。'}
+ ${S.lg.length?'':'<button data-act="seed">サンプルを入れる</button>'}${hasS?'<button data-act="unseed">サンプルを消す</button>':''}</p>`}
+
+function render(){
+ $('#ttl').textContent=tab==='stats'?range().t:`${R.getFullYear()}年${R.getMonth()+1}月`;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
+ $('#main').innerHTML=tab==='cal'?calView():tab==='goal'?goalsView():statsView()}
+
+function shift(n){
+ if(tab==='stats'&&P==='week')R=addD(R,7*n);else if(tab==='stats'&&P==='year')R=addM(R,12*n);else R=addM(R,n);
+ const ym=K(R).slice(0,7);if(sel.slice(0,7)!==ym){const t=K(new Date());sel=t.slice(0,7)===ym?t:ym+'-01'}}
+
+function add(){const f=$('.frm'),q=s=>f.querySelector(s).value.trim(),nm=q('[name=n]');
+ if(!nm){f.querySelector('[name=n]').focus();return}
+ if(ft==='ev')S.ev.push({id:uid(),date:sel,title:nm,time:q('[name=t]')});
+ else{const a=+q('[name=a]')||0;if(!a){f.querySelector('[name=a]').focus();return}
+  S.lg.push({id:uid(),date:sel,type:ft,name:nm,amt:a})}
+ save();render()}
+
+function addTodo(){const i=$('#tdn'),v=i.value.trim();if(!v)return i.focus();gget(K(R).slice(0,7)).todos.push({t:v,done:false});save();render()}
+
+function seed(){const B=['サンプル本A','サンプル本B'],W=['サンプル長編','サンプルブログ'],rn=(a,b)=>a+Math.floor(Math.random()*b);
+ for(let i=0;i<60;i++){const k=K(addD(new Date(),-i));
+  if(Math.random()<.65)S.lg.push({id:uid(),date:k,type:'read',name:B[i<30?0:1],amt:rn(10,40),sample:1});
+  if(Math.random()<.5)S.lg.push({id:uid(),date:k,type:'write',name:W[i%2],amt:rn(300,2200),sample:1})}
+ save()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
+ if(a==='tab')tab=v;
+ else if(a==='day')sel=v;
+ else if(a==='ft')ft=v;
+ else if(a==='per')P=v;
+ else if(a==='prev')shift(-1);
+ else if(a==='next')shift(1);
+ else if(a==='now'){R=new Date();sel=K(R)}
+ else if(a==='del'){if(v==='ev')S.ev=S.ev.filter(x=>x.id!==b.dataset.id);else S.lg=S.lg.filter(x=>x.id!==b.dataset.id);save()}
+ else if(a==='add')return add();
+ else if(a==='todoadd')return addTodo();
+ else if(a==='tododel'){gget(K(R).slice(0,7)).todos.splice(+v,1);save()}
+ else if(a==='seed')seed();
+ else if(a==='unseed'){S.lg=S.lg.filter(x=>!x.sample);save()}
+ render()});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.g){gget(K(R).slice(0,7))[t.dataset.g]=Math.max(0,+t.value||0);save();render()}
+ else if(t.dataset.todo!==undefined){const o=gget(K(R).slice(0,7)).todos[+t.dataset.todo];o.done=t.checked;save();render()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
+ if(e.target.closest('.frm')&&e.target.id==='tdn')addTodo();else if(e.target.closest('.frm')&&e.target.tagName==='INPUT'&&tab==='cal')add()});
+render();
+</script>
+</body>
+</html>
