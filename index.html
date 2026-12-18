@@ -111,11 +111,11 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const gget=ym=>S.goals[ym]||(S.goals[ym]={pages:0,chars:0,mins:0,todos:[]});
 let tab='cal',R=new Date(),sel=K(new Date()),ft='ev',P='week';
 
-function agg(a,b){const r={fin:0,gn:{},rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
+function agg(a,b){const r={fin:0,fw:0,gn:{},wg:{},rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
  L().forEach(l=>{if(l.date<a||l.date>b)return;r.days.add(l.date);
   if(l.type==='read'){r.rp+=l.amt;r.rm+=l.min;if(l.genre){const g=r.gn[l.genre]||(r.gn[l.genre]={a:0});g.a+=l.amt}const o=r.bk[l.name]||(r.bk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}
-  else{r.wc+=l.amt;r.wm+=l.min;const o=r.wk[l.name]||(r.wk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}});
- S.ev.forEach(e=>{if(e.date>=a&&e.date<=b)r.ev++});S.fin.forEach(e=>{if(e.date>=a&&e.date<=b)r.fin++});return r}
+  else{r.wc+=l.amt;r.wm+=l.min;if(l.genre){const g=r.wg[l.genre]||(r.wg[l.genre]={a:0});g.a+=l.amt}const o=r.wk[l.name]||(r.wk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}});
+ S.ev.forEach(e=>{if(e.date>=a&&e.date<=b)r.ev++});S.fin.forEach(e=>{if(e.date>=a&&e.date<=b){if(e.w)r.fw++;else r.fin++}});return r}
 
 function range(){let a,b,bk=[],t,pa,pb;
  if(P==='week'){const s=addD(R,-R.getDay()),e=addD(s,6);a=K(s);b=K(e);
@@ -163,7 +163,7 @@ function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).ge
  return `<div class="cols"><div>${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
 
 function dayView(){const d=D(sel),ev=Ev().filter(e=>e.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),lg=L().filter(l=>l.date===sel);
- const li=ev.map(e=>`<li class="it"><span class="tag ev">${e.ext?'読了':'予定'}</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span>${e.ext?'':`<button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button>`}</li>`).join('')
+ const li=ev.map(e=>`<li class="it"><span class="tag ev">${e.ext?(e.w?'完成':'読了'):'予定'}</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span>${e.ext?'':`<button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button>`}</li>`).join('')
   +lg.map(l=>`<li class="it"><span class="tag ${l.type}">${l.type==='read'?'読書':'執筆'}</span><span class="t">${esc(l.name)}　${fmt(l.amt)}${l.type==='read'?'ページ':'字'}</span>${l.ext?'<span class="mt">連携</span>':`<button class="x" data-act="del" data-v="lg" data-id="${l.id}" aria-label="削除">×</button>`}</li>`).join('');
  const names=[...new Set(L().filter(l=>l.type===ft).map(l=>l.name))].map(n=>`<option value="${esc(n)}">`).join('');
  const ph={ev:['予定のタイトル'],read:['書名','ページ数'],write:['作品名','文字数']}[ft];
@@ -201,14 +201,14 @@ function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>
  return `<div class="seg">${[['week','週'],['month','月'],['year','年']].map(([k,l])=>`<button data-act="per" data-v="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>
  <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}
  
- ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊')}</div>
+ ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊')}${card('完成',r.fw+'作品')}</div>
  <div class="two2"><section class="pn"><h2>読書ページ数の推移</h2>${chart(g.bk,'rp','read')}</section><section class="pn"><h2>執筆文字数の推移</h2>${chart(g.bk,'wc','write')}</section></div>
  <section class="pn"><h2>目標の達成状況</h2>${gt?pbar('完了した目標',gd,gt,'件'):'<p class="mt">月または年の表示で、月間目標の達成状況が見られます。</p>'}</section>
  
  
  
  <section class="pn two2">${tbl('読んだ本',r.bk,'ページ')}${tbl('書いた作品',r.wk,'字')}</section>
- <section class="pn">${tbl('ジャンル別（読書）',r.gn,'ページ')}</section>
+ <section class="pn two2">${tbl('ジャンル別（読書）',r.gn,'ページ')}${tbl('ジャンル別（執筆）',r.wg,'字')}</section>
  <p class="mt">${L().length?'':'記録がまだありません。カレンダーで日付を選んで追加するか、サンプルで表示を確認できます。'}
  ${L().length?'':'<button data-act="seed">サンプルを入れる</button>'}${hasS?'<button data-act="unseed">サンプルを消す</button>':''}</p>`}
 
@@ -216,7 +216,7 @@ const cfg=()=>{try{return JSON.parse(localStorage.getItem('yomikaki-sb'))||{}}ca
 let msg='',sb=null,sbk='';
 function syncView(){const c=cfg();
  return `<section class="pn" style="max-width:560px"><h2>Supabase と連携</h2>
- <p class="mt">読書アプリと同じ Supabase アカウントでログインすると、読書記録（reading_data）を読み込み、カレンダーと統計に反映します。読み込むだけで、読書アプリのデータは変更しません。</p>
+ <p class="mt">同じ Supabase アカウントでログインすると、読書記録（reading_data）と執筆記録（shippitsu_records）を読み込み、カレンダーと統計に反映します。読み込むだけで、アプリ側のデータは変更しません。</p>
  <div class="frm"><input id="su" placeholder="Project URL（https://xxxx.supabase.co）" value="${esc(c.url||'')}"><input id="sk" placeholder="anon（公開）キー" value="${esc(c.key||'')}"><input id="se" type="email" placeholder="メールアドレス" value="${esc(c.email||'')}"><input id="sp" type="password" placeholder="パスワード（保存されません）" autocomplete="current-password"><button class="go" data-act="sync">ログインして読み込む</button></div>
  <p class="mt">${esc(msg)}</p><p class="mt">${S.syncedAt?'最終読み込み：'+new Date(S.syncedAt).toLocaleString('ja-JP'):'まだ読み込んでいません。'}</p></section>`}
 async function doSync(silent){
@@ -234,12 +234,21 @@ async function doSync(silent){
   const {data:u}=await sb.auth.getUser();
   const {data,error}=await sb.from('reading_data').select('data').eq('user_id',u.user.id).maybeSingle();
   if(error)throw error;
-  if(!data){msg='読書データが見つかりませんでした。';return render()}
-  const d=data.data||{},bk={};(d.books||[]).forEach(b=>bk[b.id]=b);
-  S.ext=(d.sessions||[]).map(x=>{const b=bk[x.bookId]||{};return{id:'rd-'+x.id,date:x.date,type:'read',name:b.title||'（不明な本）',genre:b.genre,amt:x.pages||0,ext:1}});
-  S.fin=(d.books||[]).filter(b=>b.finishedDate).map(b=>({id:'fin-'+b.id,date:b.finishedDate,title:'読了：'+b.title,ext:1}));
+  
+  const d=(data&&data.data)||{},bk={};(d.books||[]).forEach(b=>bk[b.id]=b);
+  const rd=(d.sessions||[]).map(x=>{const b=bk[x.bookId]||{};return{id:'rd-'+x.id,date:x.date,type:'read',name:b.title||'（不明な本）',genre:b.genre,amt:x.pages||0,ext:1}});
+  let wr=[],wf=[],werr='';
+  try{
+   const {data:ws,error:e1}=await sb.from('shippitsu_works').select('*');if(e1)throw e1;
+   const nm={},cat={};(ws||[]).forEach(w=>{nm[w.id]=w.name||'（無題）';cat[w.id]=w.category;if(w.completed_at)wf.push({id:'wf-'+w.id,date:K(new Date(w.completed_at)),title:'完成：'+w.name,ext:1,w:1})});
+   for(let f=0;;f+=1000){const {data:rs,error:e2}=await sb.from('shippitsu_records').select('id,work_id,date,amount').eq('user_id',u.user.id).order('date').order('id').range(f,f+999);if(e2)throw e2;
+    (rs||[]).forEach(r=>wr.push({id:'wr-'+r.id,date:r.date,type:'write',name:nm[r.work_id]||'（不明な作品）',genre:cat[r.work_id],amt:r.amount||0,ext:1}));
+    if(!rs||rs.length<1000)break}
+  }catch(e){werr='（執筆記録は読み込めませんでした：'+(e.message||e)+'）'}
+  S.ext=rd.concat(wr);
+  S.fin=(d.books||[]).filter(b=>b.finishedDate).map(b=>({id:'fin-'+b.id,date:b.finishedDate,title:'読了：'+b.title,ext:1})).concat(wf);
   S.syncedAt=new Date().toISOString();save();
-  msg='読書記録 '+S.ext.length+' 件、読了 '+S.fin.length+' 冊を読み込みました。'
+  msg='読書 '+rd.length+' 件、執筆 '+wr.length+' 件、読了 '+S.fin.length+' 冊、完成 '+wf.length+' 作品を読み込みました。'+werr
  }catch(e){if(silent)return;msg='失敗しました：'+(e.message||e)}
  render()}
 function render(){
