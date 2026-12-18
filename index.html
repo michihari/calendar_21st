@@ -86,15 +86,17 @@ svg{width:100%;height:auto;display:block}
 <div class="nav"><button data-act="prev" aria-label="前へ">‹</button><button data-act="now">今日</button><button data-act="next" aria-label="次へ">›</button></div>
 </header>
 <nav class="tabs" id="tabs">
-<button data-act="tab" data-v="cal">カレンダー</button><button data-act="tab" data-v="goal">月間目標</button><button data-act="tab" data-v="stats">統計</button>
+<button data-act="tab" data-v="cal">カレンダー</button><button data-act="tab" data-v="goal">月間目標</button><button data-act="tab" data-v="stats">統計</button><button data-act="tab" data-v="sync">連携</button>
 </nav>
 <main id="main"></main>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 let S={ev:[],lg:[],goals:{}};
 try{const x=JSON.parse(localStorage.getItem('yomikaki-v1'));if(x)S=x}catch(e){}
-S.ev=S.ev||[];S.lg=S.lg||[];S.goals=S.goals||{};
+S.ev=S.ev||[];S.lg=S.lg||[];S.goals=S.goals||{};S.ext=S.ext||[];S.fin=S.fin||[];
+const L=()=>S.lg.concat(S.ext);const Ev=()=>S.ev.concat(S.fin);
 const save=()=>{try{localStorage.setItem('yomikaki-v1',JSON.stringify(S))}catch(e){}};
 const P2=n=>String(n).padStart(2,'0');
 const K=d=>d.getFullYear()+'-'+P2(d.getMonth()+1)+'-'+P2(d.getDate());
@@ -109,11 +111,11 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const gget=ym=>S.goals[ym]||(S.goals[ym]={pages:0,chars:0,mins:0,todos:[]});
 let tab='cal',R=new Date(),sel=K(new Date()),ft='ev',P='week';
 
-function agg(a,b){const r={rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
- S.lg.forEach(l=>{if(l.date<a||l.date>b)return;r.days.add(l.date);
-  if(l.type==='read'){r.rp+=l.amt;r.rm+=l.min;const o=r.bk[l.name]||(r.bk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}
+function agg(a,b){const r={fin:0,gn:{},rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
+ L().forEach(l=>{if(l.date<a||l.date>b)return;r.days.add(l.date);
+  if(l.type==='read'){r.rp+=l.amt;r.rm+=l.min;if(l.genre){const g=r.gn[l.genre]||(r.gn[l.genre]={a:0});g.a+=l.amt}const o=r.bk[l.name]||(r.bk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}
   else{r.wc+=l.amt;r.wm+=l.min;const o=r.wk[l.name]||(r.wk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}});
- S.ev.forEach(e=>{if(e.date>=a&&e.date<=b)r.ev++});return r}
+ S.ev.forEach(e=>{if(e.date>=a&&e.date<=b)r.ev++});S.fin.forEach(e=>{if(e.date>=a&&e.date<=b)r.fin++});return r}
 
 function range(){let a,b,bk=[],t,pa,pb;
  if(P==='week'){const s=addD(R,-R.getDay()),e=addD(s,6);a=K(s);b=K(e);
@@ -147,8 +149,8 @@ function goalStrip(){const ym=K(R).slice(0,7),t=(S.goals[ym]||{}).todos||[];
 
 function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).getDate(),lead=new Date(y,m,1).getDay(),cells=Math.ceil((lead+n)/7)*7,today=K(new Date());
  const by={};const day=k=>by[k]||(by[k]={ev:[],rp:0,wc:0,rm:0,wm:0});
- S.ev.forEach(e=>day(e.date).ev.push(e));
- S.lg.forEach(l=>{const o=day(l.date);if(l.type==='read'){o.rp+=l.amt;o.rm+=l.min}else{o.wc+=l.amt;o.wm+=l.min}});
+ Ev().forEach(e=>day(e.date).ev.push(e));
+ L().forEach(l=>{const o=day(l.date);if(l.type==='read'){o.rp+=l.amt;o.rm+=l.min}else{o.wc+=l.amt;o.wm+=l.min}});
  let g=WD.map((w,i)=>`<div class="wh ${i==0?'su':i==6?'sa':''}">${w}</div>`).join('');
  for(let i=0;i<cells;i++){const d=i-lead+1;if(d<1||d>n){g+='<div class="cell blank"></div>';continue}
   const k=K(new Date(y,m,d)),o=by[k]||{ev:[],rp:0,wc:0,rm:0,wm:0};
@@ -160,10 +162,10 @@ function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).ge
    +`</button>`}
  return `<div class="cols"><div>${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
 
-function dayView(){const d=D(sel),ev=S.ev.filter(e=>e.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),lg=S.lg.filter(l=>l.date===sel);
- const li=ev.map(e=>`<li class="it"><span class="tag ev">予定</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span><button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button></li>`).join('')
-  +lg.map(l=>`<li class="it"><span class="tag ${l.type}">${l.type==='read'?'読書':'執筆'}</span><span class="t">${esc(l.name)}　${fmt(l.amt)}${l.type==='read'?'ページ':'字'}</span><button class="x" data-act="del" data-v="lg" data-id="${l.id}" aria-label="削除">×</button></li>`).join('');
- const names=[...new Set(S.lg.filter(l=>l.type===ft).map(l=>l.name))].map(n=>`<option value="${esc(n)}">`).join('');
+function dayView(){const d=D(sel),ev=Ev().filter(e=>e.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),lg=L().filter(l=>l.date===sel);
+ const li=ev.map(e=>`<li class="it"><span class="tag ev">${e.ext?'読了':'予定'}</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span>${e.ext?'':`<button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button>`}</li>`).join('')
+  +lg.map(l=>`<li class="it"><span class="tag ${l.type}">${l.type==='read'?'読書':'執筆'}</span><span class="t">${esc(l.name)}　${fmt(l.amt)}${l.type==='read'?'ページ':'字'}</span>${l.ext?'<span class="mt">連携</span>':`<button class="x" data-act="del" data-v="lg" data-id="${l.id}" aria-label="削除">×</button>`}</li>`).join('');
+ const names=[...new Set(L().filter(l=>l.type===ft).map(l=>l.name))].map(n=>`<option value="${esc(n)}">`).join('');
  const ph={ev:['予定のタイトル'],read:['書名','ページ数'],write:['作品名','文字数']}[ft];
  return `<section class="pn"><h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）</h2>
  <ul class="items">${li||'<li class="mt">この日の記録はまだありません。下のフォームから追加できます。</li>'}</ul>
@@ -186,7 +188,7 @@ function goalsView(){const ym=K(R).slice(0,7),g=gget(ym),dn=g.todos.filter(t=>t.
  </section></div>`}
 
 function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>b?'前の期間比 '+(a>=b?'+':'')+Math.round((a-b)/b*100)+'%':'前の期間の記録なし';
- const all=new Set(S.lg.map(l=>l.date));
+ const all=new Set(L().map(l=>l.date));
  let st=0,d=new Date();if(!all.has(K(d)))d=addD(d,-1);while(all.has(K(d))){st++;d=addD(d,-1)}
  const ad=r.days.size;
  let gt=0,gd=0;
@@ -199,20 +201,51 @@ function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>
  return `<div class="seg">${[['week','週'],['month','月'],['year','年']].map(([k,l])=>`<button data-act="per" data-v="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>
  <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}
  
- ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}</div>
+ ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊')}</div>
  <div class="two2"><section class="pn"><h2>読書ページ数の推移</h2>${chart(g.bk,'rp','read')}</section><section class="pn"><h2>執筆文字数の推移</h2>${chart(g.bk,'wc','write')}</section></div>
  <section class="pn"><h2>目標の達成状況</h2>${gt?pbar('完了した目標',gd,gt,'件'):'<p class="mt">月または年の表示で、月間目標の達成状況が見られます。</p>'}</section>
  
  
  
  <section class="pn two2">${tbl('読んだ本',r.bk,'ページ')}${tbl('書いた作品',r.wk,'字')}</section>
- <p class="mt">${S.lg.length?'':'記録がまだありません。カレンダーで日付を選んで追加するか、サンプルで表示を確認できます。'}
- ${S.lg.length?'':'<button data-act="seed">サンプルを入れる</button>'}${hasS?'<button data-act="unseed">サンプルを消す</button>':''}</p>`}
+ <section class="pn">${tbl('ジャンル別（読書）',r.gn,'ページ')}</section>
+ <p class="mt">${L().length?'':'記録がまだありません。カレンダーで日付を選んで追加するか、サンプルで表示を確認できます。'}
+ ${L().length?'':'<button data-act="seed">サンプルを入れる</button>'}${hasS?'<button data-act="unseed">サンプルを消す</button>':''}</p>`}
 
+const cfg=()=>{try{return JSON.parse(localStorage.getItem('yomikaki-sb'))||{}}catch(e){return{}}};
+let msg='',sb=null,sbk='';
+function syncView(){const c=cfg();
+ return `<section class="pn" style="max-width:560px"><h2>Supabase と連携</h2>
+ <p class="mt">読書アプリと同じ Supabase アカウントでログインすると、読書記録（reading_data）を読み込み、カレンダーと統計に反映します。読み込むだけで、読書アプリのデータは変更しません。</p>
+ <div class="frm"><input id="su" placeholder="Project URL（https://xxxx.supabase.co）" value="${esc(c.url||'')}"><input id="sk" placeholder="anon（公開）キー" value="${esc(c.key||'')}"><input id="se" type="email" placeholder="メールアドレス" value="${esc(c.email||'')}"><input id="sp" type="password" placeholder="パスワード（保存されません）" autocomplete="current-password"><button class="go" data-act="sync">ログインして読み込む</button></div>
+ <p class="mt">${esc(msg)}</p><p class="mt">${S.syncedAt?'最終読み込み：'+new Date(S.syncedAt).toLocaleString('ja-JP'):'まだ読み込んでいません。'}</p></section>`}
+async function doSync(silent){
+ const c=silent?cfg():{url:$('#su').value.trim(),key:$('#sk').value.trim(),email:$('#se').value.trim()},pw=silent?'':$('#sp').value;
+ if(!silent){try{localStorage.setItem('yomikaki-sb',JSON.stringify(c))}catch(e){}}
+ if(!c.url||!c.key||!window.supabase){if(!silent){msg=window.supabase?'URL とキーを入力してください。':'Supabase ライブラリを読み込めませんでした。ネットワークを確認してください。';render()}return}
+ if(!silent){msg='読み込み中…';render()}
+ try{
+  if(!sb||sbk!==c.url+c.key){sb=window.supabase.createClient(c.url,c.key);sbk=c.url+c.key}
+  let {data:ss}=await sb.auth.getSession();
+  if(!ss.session){
+   if(silent)return;
+   if(!c.email||!pw){msg='メールアドレスとパスワードを入力してください。';return render()}
+   const {error}=await sb.auth.signInWithPassword({email:c.email,password:pw});if(error)throw error}
+  const {data:u}=await sb.auth.getUser();
+  const {data,error}=await sb.from('reading_data').select('data').eq('user_id',u.user.id).maybeSingle();
+  if(error)throw error;
+  if(!data){msg='読書データが見つかりませんでした。';return render()}
+  const d=data.data||{},bk={};(d.books||[]).forEach(b=>bk[b.id]=b);
+  S.ext=(d.sessions||[]).map(x=>{const b=bk[x.bookId]||{};return{id:'rd-'+x.id,date:x.date,type:'read',name:b.title||'（不明な本）',genre:b.genre,amt:x.pages||0,ext:1}});
+  S.fin=(d.books||[]).filter(b=>b.finishedDate).map(b=>({id:'fin-'+b.id,date:b.finishedDate,title:'読了：'+b.title,ext:1}));
+  S.syncedAt=new Date().toISOString();save();
+  msg='読書記録 '+S.ext.length+' 件、読了 '+S.fin.length+' 冊を読み込みました。'
+ }catch(e){if(silent)return;msg='失敗しました：'+(e.message||e)}
+ render()}
 function render(){
- $('#ttl').textContent=tab==='stats'?range().t:`${R.getFullYear()}年${R.getMonth()+1}月`;
+ $('#ttl').textContent=tab==='sync'?'連携':tab==='stats'?range().t:`${R.getFullYear()}年${R.getMonth()+1}月`;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
- $('#main').innerHTML=tab==='cal'?calView():tab==='goal'?goalsView():statsView()}
+ $('#main').innerHTML=tab==='cal'?calView():tab==='goal'?goalsView():tab==='sync'?syncView():statsView()}
 
 function shift(n){
  if(tab==='stats'&&P==='week')R=addD(R,7*n);else if(tab==='stats'&&P==='year')R=addM(R,12*n);else R=addM(R,n);
@@ -245,6 +278,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='add')return add();
  else if(a==='todoadd')return addTodo();
  else if(a==='tododel'){gget(K(R).slice(0,7)).todos.splice(+v,1);save()}
+ else if(a==='sync')return doSync();
  else if(a==='seed')seed();
  else if(a==='unseed'){S.lg=S.lg.filter(x=>!x.sample);save()}
  render()});
@@ -254,6 +288,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
  if(e.target.closest('.frm')&&e.target.id==='tdn')addTodo();else if(e.target.closest('.frm')&&e.target.tagName==='INPUT'&&tab==='cal')add()});
 render();
+doSync(true);
 </script>
 </body>
 </html>
