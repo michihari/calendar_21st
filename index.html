@@ -212,7 +212,9 @@ function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>
  <p class="mt">${L().length?'':'記録がまだありません。カレンダーで日付を選んで追加するか、サンプルで表示を確認できます。'}
  ${L().length?'':'<button data-act="seed">サンプルを入れる</button>'}${hasS?'<button data-act="unseed">サンプルを消す</button>':''}</p>`}
 
-const cfg=()=>{try{return JSON.parse(localStorage.getItem('yomikaki-sb'))||{}}catch(e){return{}}};
+const DEF={url:'__SUPABASE_URL__',key:'__SUPABASE_ANON_KEY__'};
+const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem('yomikaki-sb'))||{}}catch(e){}
+ return{url:c.url||(DEF.url.startsWith('__')?'':DEF.url),key:c.key||(DEF.key.startsWith('__')?'':DEF.key),email:c.email||''}};
 let msg='',sb=null,sbk='';
 function syncView(){const c=cfg();
  return `<section class="pn" style="max-width:560px"><h2>Supabase と連携</h2>
