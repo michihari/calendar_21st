@@ -5,6 +5,14 @@
 <title>読み書きカレンダー</title>
 <meta name="claude:search" content="予定の登録、月間目標、読書記録と執筆記録を一つのカレンダーで管理する個人用の記録アプリ。日付を選んで予定や読んだページ数、書いた文字数を入力すると、週・月・年ごとの統計グラフと目標の達成率が見られる。読書ログ、執筆ログ、習慣トラッカーに近い。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" id="ati" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="読み書き">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1A2733">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#EEF1F3;--card:#fff;--ink:#1A2733;--mute:#66767F;--line:#D6DCE0;--read:#2D6A9F;--write:#D08A1E;--ev:#7B5EA7;
@@ -55,6 +63,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--read);outline-o
 .frm{display:grid;gap:8px}
 .frm input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px}
 .frm .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ub{display:grid;grid-template-columns:1fr auto;gap:8px}.ub input{min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px}
 .go{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
 .mt{color:var(--mute);font-size:13px;margin:4px 0}
 .gb{margin:0 0 12px}.gh{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
@@ -86,11 +95,10 @@ svg{width:100%;height:auto;display:block}
 <div class="nav"><button data-act="prev" aria-label="前へ">‹</button><button data-act="now">今日</button><button data-act="next" aria-label="次へ">›</button></div>
 </header>
 <nav class="tabs" id="tabs">
-<button data-act="tab" data-v="cal">カレンダー</button><button data-act="tab" data-v="goal">月間目標</button><button data-act="tab" data-v="stats">統計</button><button data-act="tab" data-v="sync">連携</button>
+<button data-act="tab" data-v="cal">カレンダー</button><button data-act="tab" data-v="goal">月間目標</button><button data-act="tab" data-v="stats">統計</button>
 </nav>
 <main id="main"></main>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 let S={ev:[],lg:[],goals:{}};
@@ -160,7 +168,7 @@ function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).ge
    +(evs.length>2?`<span class="ch ev">ほか${evs.length-2}件</span>`:'')
    +(o.rp?`<span class="ch rd">読 ${fmt(o.rp)}p</span>`:'')+(o.wc?`<span class="ch wr">書 ${fmt(o.wc)}字</span>`:'')
    +`</button>`}
- return `<div class="cols"><div>${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
+ return `<div class="cols"><div>${unlockBar()}${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
 
 function dayView(){const d=D(sel),ev=Ev().filter(e=>e.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),lg=L().filter(l=>l.date===sel);
  const li=ev.map(e=>`<li class="it"><span class="tag ev">${e.ext?(e.w?'完成':'読了'):'予定'}</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span>${e.ext?'':`<button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button>`}</li>`).join('')
@@ -212,51 +220,27 @@ function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>
  <p class="mt">${L().length?'':'記録がまだありません。カレンダーで日付を選んで追加するか、サンプルで表示を確認できます。'}
  ${L().length?'':'<button data-act="seed">サンプルを入れる</button>'}${hasS?'<button data-act="unseed">サンプルを消す</button>':''}</p>`}
 
-const DEF={url:'__SUPABASE_URL__',key:'__SUPABASE_ANON_KEY__'};
-const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem('yomikaki-sb'))||{}}catch(e){}
- return{url:c.url||(DEF.url.startsWith('__')?'':DEF.url),key:c.key||(DEF.key.startsWith('__')?'':DEF.key),email:c.email||''}};
-let msg='',sb=null,sbk='';
-function syncView(){const c=cfg();
- return `<section class="pn" style="max-width:560px"><h2>Supabase と連携</h2>
- <p class="mt">同じ Supabase アカウントでログインすると、読書記録（reading_data）と執筆記録（shippitsu_records）を読み込み、カレンダーと統計に反映します。読み込むだけで、アプリ側のデータは変更しません。</p>
- <div class="frm"><input id="su" placeholder="Project URL（https://xxxx.supabase.co）" value="${esc(c.url||'')}"><input id="sk" placeholder="anon（公開）キー" value="${esc(c.key||'')}"><input id="se" type="email" placeholder="メールアドレス" value="${esc(c.email||'')}"><input id="sp" type="password" placeholder="パスワード（保存されません）" autocomplete="current-password"><button class="go" data-act="sync">ログインして読み込む</button></div>
- <p class="mt">${esc(msg)}</p><p class="mt">${S.syncedAt?'最終読み込み：'+new Date(S.syncedAt).toLocaleString('ja-JP'):'まだ読み込んでいません。'}</p></section>`}
-async function doSync(silent){
- const c=silent?cfg():{url:$('#su').value.trim(),key:$('#sk').value.trim(),email:$('#se').value.trim()},pw=silent?'':$('#sp').value;
- if(!silent){try{localStorage.setItem('yomikaki-sb',JSON.stringify(c))}catch(e){}}
- if(!c.url||!c.key||!window.supabase){if(!silent){msg=window.supabase?'URL とキーを入力してください。':'Supabase ライブラリを読み込めませんでした。ネットワークを確認してください。';render()}return}
- if(!silent){msg='読み込み中…';render()}
- try{
-  if(!sb||sbk!==c.url+c.key){sb=window.supabase.createClient(c.url,c.key);sbk=c.url+c.key}
-  let {data:ss}=await sb.auth.getSession();
-  if(!ss.session){
-   if(silent)return;
-   if(!c.email||!pw){msg='メールアドレスとパスワードを入力してください。';return render()}
-   const {error}=await sb.auth.signInWithPassword({email:c.email,password:pw});if(error)throw error}
-  const {data:u}=await sb.auth.getUser();
-  const {data,error}=await sb.from('reading_data').select('data').eq('user_id',u.user.id).maybeSingle();
-  if(error)throw error;
-  
-  const d=(data&&data.data)||{},bk={};(d.books||[]).forEach(b=>bk[b.id]=b);
-  const rd=(d.sessions||[]).map(x=>{const b=bk[x.bookId]||{};return{id:'rd-'+x.id,date:x.date,type:'read',name:b.title||'（不明な本）',genre:b.genre,amt:x.pages||0,ext:1}});
-  let wr=[],wf=[],werr='';
-  try{
-   const {data:ws,error:e1}=await sb.from('shippitsu_works').select('*');if(e1)throw e1;
-   const nm={},cat={};(ws||[]).forEach(w=>{nm[w.id]=w.name||'（無題）';cat[w.id]=w.category;if(w.completed_at)wf.push({id:'wf-'+w.id,date:K(new Date(w.completed_at)),title:'完成：'+w.name,ext:1,w:1})});
-   for(let f=0;;f+=1000){const {data:rs,error:e2}=await sb.from('shippitsu_records').select('id,work_id,date,amount').eq('user_id',u.user.id).order('date').order('id').range(f,f+999);if(e2)throw e2;
-    (rs||[]).forEach(r=>wr.push({id:'wr-'+r.id,date:r.date,type:'write',name:nm[r.work_id]||'（不明な作品）',genre:cat[r.work_id],amt:r.amount||0,ext:1}));
-    if(!rs||rs.length<1000)break}
-  }catch(e){werr='（執筆記録は読み込めませんでした：'+(e.message||e)+'）'}
-  S.ext=rd.concat(wr);
-  S.fin=(d.books||[]).filter(b=>b.finishedDate).map(b=>({id:'fin-'+b.id,date:b.finishedDate,title:'読了：'+b.title,ext:1})).concat(wf);
-  S.syncedAt=new Date().toISOString();save();
-  msg='読書 '+rd.length+' 件、執筆 '+wr.length+' 件、読了 '+S.fin.length+' 冊、完成 '+wf.length+' 作品を読み込みました。'+werr
- }catch(e){if(silent)return;msg='失敗しました：'+(e.message||e)}
+const PK='yomikaki-pass';let dmsg='';
+const b64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function decrypt(o,pass){
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.salt),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},key,b64(o.data));
+ return JSON.parse(new TextDecoder().decode(pt))}
+async function loadData(pass){
+ let o;try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok)return;o=await r.json()}catch(e){return}
+ if(!pass){try{pass=localStorage.getItem(PK)}catch(e){}}
+ if(!pass){dmsg='locked';return render()}
+ try{const d=await decrypt(o,pass);S.ext=d.logs||[];S.fin=d.fin||[];S.syncedAt=d.generatedAt;dmsg='';save();try{localStorage.setItem(PK,pass)}catch(e){}}
+ catch(e){dmsg='bad';try{localStorage.removeItem(PK)}catch(x){}}
  render()}
+function unlockBar(){
+ if(dmsg)return `<div class="pn"><p class="mt" style="margin:0 0 8px">${dmsg==='bad'?'パスフレーズが違います。':'読書・執筆の連携データがあります。パスフレーズを入力してください（この端末に保存されます）。'}</p><div class="ub"><input id="pp" type="password" placeholder="パスフレーズ" autocomplete="off"><button class="go" data-act="unlock">解除</button></div></div>`;
+ return S.syncedAt?`<p class="mt">連携データの更新：${new Date(S.syncedAt).toLocaleString('ja-JP')}</p>`:''}
 function render(){
- $('#ttl').textContent=tab==='sync'?'連携':tab==='stats'?range().t:`${R.getFullYear()}年${R.getMonth()+1}月`;
+ $('#ttl').textContent=tab==='stats'?range().t:`${R.getFullYear()}年${R.getMonth()+1}月`;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
- $('#main').innerHTML=tab==='cal'?calView():tab==='goal'?goalsView():tab==='sync'?syncView():statsView()}
+ $('#main').innerHTML=tab==='cal'?calView():tab==='goal'?goalsView():statsView()}
 
 function shift(n){
  if(tab==='stats'&&P==='week')R=addD(R,7*n);else if(tab==='stats'&&P==='year')R=addM(R,12*n);else R=addM(R,n);
@@ -289,7 +273,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='add')return add();
  else if(a==='todoadd')return addTodo();
  else if(a==='tododel'){gget(K(R).slice(0,7)).todos.splice(+v,1);save()}
- else if(a==='sync')return doSync();
+ else if(a==='unlock')return loadData($('#pp').value);
  else if(a==='seed')seed();
  else if(a==='unseed'){S.lg=S.lg.filter(x=>!x.sample);save()}
  render()});
@@ -297,9 +281,16 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.g){gget(K(R).slice(0,7))[t.dataset.g]=Math.max(0,+t.value||0);save();render()}
  else if(t.dataset.todo!==undefined){const o=gget(K(R).slice(0,7)).todos[+t.dataset.todo];o.done=t.checked;save();render()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
- if(e.target.closest('.frm')&&e.target.id==='tdn')addTodo();else if(e.target.closest('.frm')&&e.target.tagName==='INPUT'&&tab==='cal')add()});
+ if(e.target.id==='pp')loadData(e.target.value);else if(e.target.closest('.frm')&&e.target.id==='tdn')addTodo();else if(e.target.closest('.frm')&&e.target.tagName==='INPUT'&&tab==='cal')add()});
+function dateIcon(){try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),d=new Date(),ff='-apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif';
+ x.fillStyle='#fff';x.fillRect(0,0,180,180);x.textAlign='center';x.textBaseline='middle';
+ x.fillStyle='#E5483B';x.font='700 30px '+ff;x.fillText(WD[d.getDay()]+'曜日',90,36);
+ x.fillStyle='#1A1A1A';x.font='500 108px '+ff;x.fillText(String(d.getDate()),90,108);
+ $('#ati').href=c.toDataURL('image/png')}catch(e){}}
+dateIcon();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
-doSync(true);
+loadData();
 </script>
 </body>
 </html>
