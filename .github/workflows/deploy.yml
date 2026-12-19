@@ -3,7 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"   # 3時間ごとに Supabase から最新の記録を取り込む
+  workflow_dispatch:         # Actions タブから手動でも実行できる
 
 permissions:
   contents: read
@@ -22,16 +24,20 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-      - name: Inject Supabase settings
+      - name: Build site (fetch and encrypt data)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_USER_ID: ${{ secrets.SUPABASE_USER_ID }}
+          DATA_PASSPHRASE: ${{ secrets.DATA_PASSPHRASE }}
         run: |
           mkdir site
-          sed -e "s|__SUPABASE_URL__|${SUPABASE_URL}|g" \
-              -e "s|__SUPABASE_ANON_KEY__|${SUPABASE_ANON_KEY}|g" \
-              index.html > site/index.html
+          cp index.html manifest.webmanifest sw.js *.png site/
+          node scripts/fetch-data.mjs site/data.enc.json
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
