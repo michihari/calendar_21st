@@ -3,17 +3,34 @@ import { writeFileSync } from 'node:fs';
 import { pbkdf2Sync, randomBytes, createCipheriv } from 'node:crypto';
 
 const out = process.argv[2];
-const { SUPABASE_URL: U, SUPABASE_SERVICE_KEY: K, SUPABASE_USER_ID: ID, DATA_PASSPHRASE: PW } = process.env;
-if (!U || !K || !ID || !PW) {
-  console.log('Secrets が未設定のため、連携データの生成をスキップします。');
+const env = (k) => (process.env[k] || '').trim(); // コピー時に混ざった空白・改行を除く
+const U = env('SUPABASE_URL'), K = env('SUPABASE_SERVICE_KEY'), ID = env('SUPABASE_USER_ID'), PW = env('DATA_PASSPHRASE');
+
+const missing = [['SUPABASE_URL', U], ['SUPABASE_SERVICE_KEY', K], ['SUPABASE_USER_ID', ID], ['DATA_PASSPHRASE', PW]]
+  .filter(([, v]) => !v).map(([k]) => k);
+if (missing.length) {
+  console.log('::warning::Secrets が未設定のため、連携データの生成をスキップします。未設定: ' + missing.join(', '));
   process.exit(0);
 }
+
+const fail = (msg) => { console.error('::error::' + msg); process.exit(1); };
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(U))
+  fail('SUPABASE_URL の形式が違います。https://xxxx.supabase.co の形（末尾に /rest などを付けない）にしてください。');
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ID))
+  fail('SUPABASE_USER_ID の形式が違います。Authentication → Users の「User UID」（xxxxxxxx-xxxx-… の36文字）を入れてください。');
 
 const H = { apikey: K, Authorization: 'Bearer ' + K };
 const base = U.replace(/\/$/, '') + '/rest/v1/';
 const get = async (path) => {
-  const r = await fetch(base + path, { headers: H });
-  if (!r.ok) throw new Error(path.split('?')[0] + ': ' + r.status + ' ' + (await r.text()));
+  let r;
+  try { r = await fetch(base + path, { headers: H }); }
+  catch (e) { fail('Supabase に接続できません（' + (e.cause?.code || e.message) + '）。SUPABASE_URL か、キーに余計な文字が入っていないか確認してください。'); }
+  if (!r.ok) {
+    const t = path.split('?')[0], body = (await r.text()).slice(0, 300);
+    const hint = r.status === 401 || r.status === 403 ? 'SUPABASE_SERVICE_KEY が違います（service_role のキーか、全文をコピーできているか確認）。'
+      : r.status === 404 ? 'テーブル「' + t + '」が見つかりません。テーブル名を確認してください。' : '';
+    fail(`テーブル「${t}」の取得に失敗しました（HTTP ${r.status}）。${hint} ${body}`);
+  }
   return r.json();
 };
 const all = async (table, sel) => {
@@ -28,6 +45,7 @@ const all = async (table, sel) => {
 const jst = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
 
 const rd = await get(`reading_data?select=data&user_id=eq.${ID}`);
+if (!rd.length) console.log('::warning::reading_data に、このユーザーIDの行がありません。SUPABASE_USER_ID を確認してください。');
 const d = (rd[0] && rd[0].data) || {};
 const books = Object.fromEntries((d.books || []).map((b) => [b.id, b]));
 const logs = (d.sessions || []).map((x) => {
