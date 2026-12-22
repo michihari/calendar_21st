@@ -28,16 +28,21 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build site (fetch and encrypt data)
+      - name: Collect site files
+        run: |
+          echo "--- repository files ---"
+          ls -la . scripts || true
+          mkdir site
+          cp index.html manifest.webmanifest sw.js site/
+          cp *.png site/
+
+      - name: Fetch data from Supabase and encrypt
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SUPABASE_USER_ID: ${{ secrets.SUPABASE_USER_ID }}
           DATA_PASSPHRASE: ${{ secrets.DATA_PASSPHRASE }}
-        run: |
-          mkdir site
-          cp index.html manifest.webmanifest sw.js *.png site/
-          node scripts/fetch-data.mjs site/data.enc.json
+        run: node scripts/fetch-data.mjs site/data.enc.json
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
