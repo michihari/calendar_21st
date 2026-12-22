@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>読み書きカレンダー</title>
+<title>Calendar</title>
 <meta name="claude:search" content="予定の登録、月間目標、読書記録と執筆記録を一つのカレンダーで管理する個人用の記録アプリ。日付を選んで予定や読んだページ数、書いた文字数を入力すると、週・月・年ごとの統計グラフと目標の達成率が見られる。読書ログ、執筆ログ、習慣トラッカーに近い。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -10,15 +10,15 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="読み書き">
+<meta name="apple-mobile-web-app-title" content="Calendar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1A2733">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-:root{--bg:#EEF1F3;--card:#fff;--ink:#1A2733;--mute:#66767F;--line:#D6DCE0;--read:#2D6A9F;--write:#D08A1E;--ev:#7B5EA7;
+:root{--bg:#EEF1F3;--card:#fff;--ink:#1A2733;--mute:#66767F;--line:#D6DCE0;--read:#2D6A9F;--write:#D08A1E;--ev:#7B5EA7;--gold:#C9961A;--silver:#8E9AA8;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;--gold:#E8B93C;--silver:#C3CCD6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;--gold:#E8B93C;--silver:#C3CCD6;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
@@ -49,16 +49,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--read);outline-o
 .dn{font-size:12px;font-weight:700;align-self:flex-start;padding:0 6px;line-height:20px}
 .ch{font-size:11px;line-height:1.4;padding:0 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .ch.ev{background:color-mix(in srgb,var(--ev) 18%,transparent)}
+.ch.gold{background:color-mix(in srgb,var(--gold) 38%,transparent);border-left:3px solid var(--gold)}
+.ch.silver{background:color-mix(in srgb,var(--silver) 42%,transparent);border-left:3px solid var(--silver)}
 .ch.rd{background:color-mix(in srgb,var(--read) 20%,transparent)}
 .ch.wr{background:color-mix(in srgb,var(--write) 24%,transparent)}
 .mb{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex}
 .mb i:first-child{background:var(--read)}.mb i:last-child{background:var(--write)}
-@media(max-width:640px){.cell{min-height:64px}.ch{font-size:0;width:7px;height:7px;padding:0;border-radius:50%;display:inline-block;margin-right:2px}.ch.ev{background:var(--ev)}.ch.rd{background:var(--read)}.ch.wr{background:var(--write)}}
+@media(max-width:640px){.cell{min-height:64px}.ch{font-size:0;width:7px;height:7px;padding:0;border-radius:50%;display:inline-block;margin-right:2px}.ch.ev{background:var(--ev)}.ch.gold{background:var(--gold);border:0}.ch.silver{background:var(--silver);border:0}.ch.rd{background:var(--read)}.ch.wr{background:var(--write)}}
 .items{list-style:none;margin:0 0 12px;padding:0}
 .it{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .it span.t{flex:1;min-width:0;overflow-wrap:anywhere}
 .tag{font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;color:#fff;flex:none}
-.tag.ev{background:var(--ev)}.tag.read{background:var(--read)}.tag.write{background:var(--write)}
+.tag.ev{background:var(--ev)}.tag.gold{background:var(--gold);color:#2B1F00}.tag.silver{background:var(--silver);color:#14202B}
+.st.gold{box-shadow:inset 5px 0 0 var(--gold)}.st.silver{box-shadow:inset 5px 0 0 var(--silver)}.tag.read{background:var(--read)}.tag.write{background:var(--write)}
 .x{border:0;background:none;color:var(--mute);padding:0 6px;font-size:18px}
 .frm{display:grid;gap:8px}
 .frm input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px}
@@ -119,10 +122,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const gget=ym=>S.goals[ym]||(S.goals[ym]={pages:0,chars:0,mins:0,todos:[]});
 let tab='cal',R=new Date(),sel=K(new Date()),ft='ev',P='week';
 
-function agg(a,b){const r={fin:0,fw:0,gn:{},wg:{},rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
+function agg(a,b){const r={fin:0,fw:0,hk:0,gn:{},wg:{},rp:0,rm:0,wc:0,wm:0,ev:0,days:new Set(),bk:{},wk:{}};
  L().forEach(l=>{if(l.date<a||l.date>b)return;r.days.add(l.date);
   if(l.type==='read'){r.rp+=l.amt;r.rm+=l.min;if(l.genre){const g=r.gn[l.genre]||(r.gn[l.genre]={a:0});g.a+=l.amt}const o=r.bk[l.name]||(r.bk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}
-  else{r.wc+=l.amt;r.wm+=l.min;if(l.genre){const g=r.wg[l.genre]||(r.wg[l.genre]={a:0});g.a+=l.amt}const o=r.wk[l.name]||(r.wk[l.name]={a:0,m:0});o.a+=l.amt;o.m+=l.min}});
+  else{const hk=l.genre==='俳句';if(hk)r.hk+=l.amt;else r.wc+=l.amt;r.wm+=l.min;if(l.genre){const g=r.wg[l.genre]||(r.wg[l.genre]={a:0,u:hk?'句':'字'});g.a+=l.amt}const o=r.wk[l.name]||(r.wk[l.name]={a:0,m:0,u:hk?'句':'字'});o.a+=l.amt;o.m+=l.min}});
  S.ev.forEach(e=>{if(e.date>=a&&e.date<=b)r.ev++});S.fin.forEach(e=>{if(e.date>=a&&e.date<=b){if(e.w)r.fw++;else r.fin++}});return r}
 
 function range(){let a,b,bk=[],t,pa,pb;
@@ -142,7 +145,7 @@ function pbar(l,v,t,u){const p=t?Math.min(100,v/t*100):0;
  return `<div class="gb"><div class="gh"><span>${l}</span><span>${fmt(v)}${t?' / '+fmt(t)+u+'（'+Math.round(v/t*100)+'%）':u}</span></div><div class="trk"><i style="width:${p}%"></i></div></div>`}
 
 function chart(bk,key,col){const W=640,H=190,pl=44,pb=22,pt=8,w=W-pl,h=H-pb-pt;
- const data=bk.map(x=>agg(x.a,x.b));const mx=Math.max(key==='rp'?20:1000,...data.map(d=>d[key]));
+ const data=bk.map(x=>agg(x.a,x.b));const mx=Math.max(key==='rp'?20:key==='hk'?10:1000,...data.map(d=>d[key]));
  const step=bk.length>14?5:1,bw=w/bk.length;
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="記録量の推移">`;
  for(let i=0;i<=2;i++){const y=pt+h-h*i/2;s+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" class="gl"/><text x="${pl-6}" y="${y+4}" text-anchor="end" class="ax">${Math.round(mx*i/2)}</text>`}
@@ -156,23 +159,23 @@ function goalStrip(){const ym=K(R).slice(0,7),t=(S.goals[ym]||{}).todos||[];
  return `<div class="pn">${pbar('今月の目標',t.filter(x=>x.done).length,t.length,'件')}</div>`}
 
 function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).getDate(),lead=new Date(y,m,1).getDay(),cells=Math.ceil((lead+n)/7)*7,today=K(new Date());
- const by={};const day=k=>by[k]||(by[k]={ev:[],rp:0,wc:0,rm:0,wm:0});
+ const by={};const day=k=>by[k]||(by[k]={ev:[],rp:0,wc:0,hk:0,rm:0,wm:0});
  Ev().forEach(e=>day(e.date).ev.push(e));
- L().forEach(l=>{const o=day(l.date);if(l.type==='read'){o.rp+=l.amt;o.rm+=l.min}else{o.wc+=l.amt;o.wm+=l.min}});
+ L().forEach(l=>{const o=day(l.date);if(l.type==='read'){o.rp+=l.amt;o.rm+=l.min}else{if(l.genre==='俳句')o.hk+=l.amt;else o.wc+=l.amt;o.wm+=l.min}});
  let g=WD.map((w,i)=>`<div class="wh ${i==0?'su':i==6?'sa':''}">${w}</div>`).join('');
  for(let i=0;i<cells;i++){const d=i-lead+1;if(d<1||d>n){g+='<div class="cell blank"></div>';continue}
   const k=K(new Date(y,m,d)),o=by[k]||{ev:[],rp:0,wc:0,rm:0,wm:0};
-  const evs=o.ev.slice().sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  const evs=o.ev.slice().sort((a,b)=>(b.ext?1:0)-(a.ext?1:0)||(a.time||'99').localeCompare(b.time||'99'));
   g+=`<button class="cell ${k===today?'today':''} ${k===sel?'sel':''}" data-act="day" data-v="${k}" aria-label="${m+1}月${d}日"><span class="dn">${d}</span>`
-   +evs.slice(0,2).map(e=>`<span class="ch ev">${esc((e.time?e.time+' ':'')+e.title)}</span>`).join('')
+   +evs.slice(0,2).map(e=>`<span class="ch ${e.ext?(e.w?'gold':'silver'):'ev'}">${esc((e.time?e.time+' ':'')+e.title)}</span>`).join('')
    +(evs.length>2?`<span class="ch ev">ほか${evs.length-2}件</span>`:'')
-   +(o.rp?`<span class="ch rd">読 ${fmt(o.rp)}p</span>`:'')+(o.wc?`<span class="ch wr">書 ${fmt(o.wc)}字</span>`:'')
+   +(o.rp?`<span class="ch rd">読 ${fmt(o.rp)}p</span>`:'')+(o.wc?`<span class="ch wr">書 ${fmt(o.wc)}字</span>`:'')+(o.hk?`<span class="ch wr">俳 ${fmt(o.hk)}句</span>`:'')
    +`</button>`}
  return `<div class="cols"><div>${unlockBar()}${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
 
 function dayView(){const d=D(sel),ev=Ev().filter(e=>e.date===sel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),lg=L().filter(l=>l.date===sel);
- const li=ev.map(e=>`<li class="it"><span class="tag ev">${e.ext?(e.w?'完成':'読了'):'予定'}</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span>${e.ext?'':`<button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button>`}</li>`).join('')
-  +lg.map(l=>`<li class="it"><span class="tag ${l.type}">${l.type==='read'?'読書':'執筆'}</span><span class="t">${esc(l.name)}　${fmt(l.amt)}${l.type==='read'?'ページ':'字'}</span>${l.ext?'<span class="mt">連携</span>':`<button class="x" data-act="del" data-v="lg" data-id="${l.id}" aria-label="削除">×</button>`}</li>`).join('');
+ const li=ev.map(e=>`<li class="it"><span class="tag ${e.ext?(e.w?'gold':'silver'):'ev'}">${e.ext?(e.w?'完成':'読了'):'予定'}</span><span class="t">${e.time?e.time+' ':''}${esc(e.title)}</span>${e.ext?'':`<button class="x" data-act="del" data-v="ev" data-id="${e.id}" aria-label="削除">×</button>`}</li>`).join('')
+  +lg.map(l=>`<li class="it"><span class="tag ${l.type}">${l.type==='read'?'読書':'執筆'}</span><span class="t">${esc(l.name)}　${fmt(l.amt)}${l.type==='read'?'ページ':l.genre==='俳句'?'句':'字'}</span>${l.ext?'<span class="mt">連携</span>':`<button class="x" data-act="del" data-v="lg" data-id="${l.id}" aria-label="削除">×</button>`}</li>`).join('');
  const names=[...new Set(L().filter(l=>l.type===ft).map(l=>l.name))].map(n=>`<option value="${esc(n)}">`).join('');
  const ph={ev:['予定のタイトル'],read:['書名','ページ数'],write:['作品名','文字数']}[ft];
  return `<section class="pn"><h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）</h2>
@@ -202,15 +205,16 @@ function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),cmp=(a,b)=>
  let gt=0,gd=0;
  if(P==='month'){const o=(S.goals[K(R).slice(0,7)]||{}).todos||[];gt=o.length;gd=o.filter(t=>t.done).length}
  else if(P==='year')Object.entries(S.goals).forEach(([k,o])=>{if(k.startsWith(R.getFullYear()+'-')){gt+=(o.todos||[]).length;gd+=(o.todos||[]).filter(t=>t.done).length}});
- const card=(l,v,s)=>`<div class="st"><div class="sl">${l}</div><div class="sv">${v}</div><div class="ss">${s||'&nbsp;'}</div></div>`;
+ const card=(l,v,s,c)=>`<div class="st ${c||''}"><div class="sl">${l}</div><div class="sv">${v}</div><div class="ss">${s||'&nbsp;'}</div></div>`;
  const tbl=(h,o,u)=>{const a=Object.entries(o).sort((x,y)=>y[1].a-x[1].a).slice(0,5);
-  return `<div><h3>${h}</h3>${a.length?a.map(([n,v])=>`<div class="tr"><span>${esc(n)}</span><span>${fmt(v.a)}${u}</span></div>`).join(''):'<p class="mt">この期間の記録はありません</p>'}</div>`};
+  return `<div><h3>${h}</h3>${a.length?a.map(([n,v])=>`<div class="tr"><span>${esc(n)}</span><span>${fmt(v.a)}${v.u||u}</span></div>`).join(''):'<p class="mt">この期間の記録はありません</p>'}</div>`};
  const hasS=S.lg.some(l=>l.sample);
  return `<div class="seg">${[['week','週'],['month','月'],['year','年']].map(([k,l])=>`<button data-act="per" data-v="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>
- <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}
+ <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}${L().some(l=>l.genre==='俳句')?card('俳句',fmt(r.hk)+'句',cmp(r.hk,p.hk)):''}
  
- ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊')}${card('完成',r.fw+'作品')}</div>
+ ${card('活動日数',ad+'日','連続記録 '+st+'日')}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊','','silver')}${card('完成',r.fw+'作品','','gold')}</div>
  <div class="two2"><section class="pn"><h2>読書ページ数の推移</h2>${chart(g.bk,'rp','read')}</section><section class="pn"><h2>執筆文字数の推移</h2>${chart(g.bk,'wc','write')}</section></div>
+ ${L().some(l=>l.genre==='俳句')?`<section class="pn"><h2>俳句の句数の推移</h2>${chart(g.bk,'hk','ev')}</section>`:''}
  <section class="pn"><h2>目標の達成状況</h2>${gt?pbar('完了した目標',gd,gt,'件'):'<p class="mt">月または年の表示で、月間目標の達成状況が見られます。</p>'}</section>
  
  
@@ -282,12 +286,6 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.todo!==undefined){const o=gget(K(R).slice(0,7)).todos[+t.dataset.todo];o.done=t.checked;save();render()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
  if(e.target.id==='pp')loadData(e.target.value);else if(e.target.closest('.frm')&&e.target.id==='tdn')addTodo();else if(e.target.closest('.frm')&&e.target.tagName==='INPUT'&&tab==='cal')add()});
-function dateIcon(){try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),d=new Date(),ff='-apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif';
- x.fillStyle='#fff';x.fillRect(0,0,180,180);x.textAlign='center';x.textBaseline='middle';
- x.fillStyle='#E5483B';x.font='700 30px '+ff;x.fillText(WD[d.getDay()]+'曜日',90,36);
- x.fillStyle='#1A1A1A';x.font='500 108px '+ff;x.fillText(String(d.getDate()),90,108);
- $('#ati').href=c.toDataURL('image/png')}catch(e){}}
-dateIcon();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 loadData();
