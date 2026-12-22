@@ -31,10 +31,12 @@ jobs:
       - name: Collect site files
         run: |
           echo "--- repository files ---"
-          ls -la . scripts || true
+          ls -la
           mkdir site
-          cp index.html manifest.webmanifest sw.js site/
-          cp *.png site/
+          for f in index.html manifest.webmanifest sw.js apple-touch-icon.png icon-192.png icon-512.png; do
+            if [ -f "$f" ]; then cp "$f" site/; else echo "::warning::$f が見つかりません（リポジトリの一番上に置いてください）"; fi
+          done
+          test -f site/index.html || { echo "::error::index.html がリポジトリの一番上にありません"; exit 1; }
 
       - name: Fetch data from Supabase and encrypt
         env:
@@ -42,7 +44,10 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SUPABASE_USER_ID: ${{ secrets.SUPABASE_USER_ID }}
           DATA_PASSPHRASE: ${{ secrets.DATA_PASSPHRASE }}
-        run: node scripts/fetch-data.mjs site/data.enc.json
+        run: |
+          if [ -f fetch-data.mjs ]; then node fetch-data.mjs site/data.enc.json
+          elif [ -f scripts/fetch-data.mjs ]; then node scripts/fetch-data.mjs site/data.enc.json
+          else echo "::error::fetch-data.mjs が見つかりません。リポジトリの一番上に置いてください。"; exit 1; fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
