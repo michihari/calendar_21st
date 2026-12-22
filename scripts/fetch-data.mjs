@@ -19,7 +19,8 @@ if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(U))
 if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ID))
   fail('SUPABASE_USER_ID の形式が違います。Authentication → Users の「User UID」（xxxxxxxx-xxxx-… の36文字）を入れてください。');
 
-const H = { apikey: K, Authorization: 'Bearer ' + K };
+// 新方式の secret キー（sb_secret_…）は apikey だけ、従来の service_role（eyJ…）は両方のヘッダーで送る
+const H = K.startsWith('sb_') ? { apikey: K } : { apikey: K, Authorization: 'Bearer ' + K };
 const base = U.replace(/\/$/, '') + '/rest/v1/';
 const get = async (path) => {
   let r;
