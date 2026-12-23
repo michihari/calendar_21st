@@ -118,6 +118,16 @@ svg{width:100%;height:auto;display:block}
 .dng{color:#C2503F;border-color:transparent;background:none}.err{color:#C2503F;font-size:13px;margin:0}
 @media(max-width:640px){.ov{align-items:flex-end;padding:0}.sheet{border-radius:20px 20px 0 0;width:100%;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+.todo-pn{max-width:680px;margin:0 auto 16px}
+.todos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.todo{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.todo-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.todo-h input{width:22px;height:22px;flex:none;margin:0}
+.rank{font-size:12px;font-weight:700;color:var(--mute);min-width:1.2em;text-align:center}
+.todo-t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.mv{padding:2px 9px;font-size:12px}.mv:disabled{opacity:.3;cursor:default}
+.todo textarea{display:block;width:100%;resize:vertical;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;color:inherit}
+.todo.done{background:var(--bg)}.todo.done .todo-t{text-decoration:line-through;color:var(--mute)}.todo.done textarea{color:var(--mute);background:var(--card)}
 </style>
 </head>
 <body>
@@ -181,9 +191,6 @@ function range(){let a,b,bk=[],t,pa,pb;
   t=String(y);pa=(y-1)+'-01-01';pb=(y-1)+'-12-31'}
  return{a,b,bk,t,pa,pb}}
 
-function pbar(l,v,t,u){const p=t?Math.min(100,v/t*100):0;
- return `<div class="gb"><div class="gh"><span>${l}</span><span>${fmt(v)}${t?' / '+fmt(t)+u+'（'+Math.round(v/t*100)+'%）':u}</span></div><div class="trk"><i style="width:${p}%"></i></div></div>`}
-
 function chart(bk,key,col){const W=640,H=190,pl=44,pb=22,pt=8,w=W-pl,h=H-pb-pt;
  const data=bk.map(x=>agg(x.a,x.b));const mx=Math.max(key==='rp'?20:key==='hk'?10:1000,...data.map(d=>d[key]));
  const step=bk.length>14?5:1,bw=w/bk.length;
@@ -193,9 +200,6 @@ function chart(bk,key,col){const W=640,H=190,pl=44,pb=22,pt=8,w=W-pl,h=H-pb-pt;
   s+=`<rect x="${x}" y="${pt+h-hr}" width="${ww}" height="${hr}" fill="var(--${col})"/>`;
   if(i%step===0||bk.length<=12)s+=`<text x="${x+ww/2}" y="${H-6}" text-anchor="middle" class="ax">${bk[i].l}</text>`});
  return s+'</svg>'}
-
-function goalStrip(){const t=(S.goals[K(R).slice(0,7)]||{}).todos||[];
- return t.length?`<div class="pn">${pbar('やること',t.filter(x=>x.done).length,t.length,'件')}</div>`:''}
 
 function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).getDate(),lead=mi(new Date(y,m,1)),cells=Math.ceil((lead+n)/7)*7,today=K(new Date());
  const first=K(new Date(y,m,1)),last=K(new Date(y,m,n));
@@ -217,7 +221,7 @@ function calView(){const y=R.getFullYear(),m=R.getMonth(),n=new Date(y,m+1,0).ge
   g+=`<button class="cell ${k===today?'today':''} ${k===sel?'sel':''}" data-act="day" data-v="${k}" aria-label="${d} ${MOIS[m]}"><span class="dn">${d}</span>`
    +ch.slice(0,5).map(c=>`<span class="ch ${c[0]}"${c[2]?` style="--ec:var(${COL[c[2]]||'--ev'})"`:''}>${esc(c[1])}</span>`).join('')
    +(ch.length>5?`<span class="ch ev">+${ch.length-5}</span>`:'')+`</button>`}
- return `<div class="cols"><div>${goalStrip()}<div class="cal">${g}</div></div>${dayView()}</div>`}
+ return `<div class="cols"><div><div class="cal">${g}</div></div>${dayView()}</div>`}
 
 function dayView(){const d=D(sel);
  const ev=S.ev.filter(e=>e.date<=sel&&(e.end&&e.end>e.date?e.end:e.date)>=sel).sort(byTime),lg=L().filter(l=>l.date===sel);
@@ -257,17 +261,14 @@ function saveEv(){readForm();const e=ed,t=e.title.trim();
  const i=S.ev.findIndex(x=>x.id===o.id);if(i>=0)S.ev[i]=o;else S.ev.push(o);
  sel=o.date;R=D(o.date);ed=null;edErr='';save();render()}
 
-function goalsView(){const ym=K(R).slice(0,7),g=gget(ym),dn=g.todos.filter(t=>t.done).length;
- return `<div class="cols"><section class="pn"><h2>${MOIS[R.getMonth()]} ${R.getFullYear()} のやること</h2>
- ${g.todos.map((t,i)=>`<div class="td ${t.done?'done':''}"><input type="checkbox" data-todo="${i}" ${t.done?'checked':''} aria-label="完了"><span style="flex:1">${esc(t.t)}</span><button class="x" data-act="tododel" data-v="${i}" aria-label="削除">×</button></div>`).join('')||'<p class="mt">今月やりたいことを書き留めましょう。</p>'}
- <div class="frm" style="grid-template-columns:1fr auto;margin-top:8px"><input id="tdn" placeholder="新しいやること"><button class="go" data-act="todoadd">追加</button></div></section>
- <section class="pn"><h2>達成状況</h2>${pbar('完了',dn,g.todos.length,'件')}</section></div>`}
+function goalsView(){const g=gget(K(R).slice(0,7)),n=g.todos.length;
+ const items=g.todos.map((t,i)=>`<li class="todo${t.done?' done':''}"><div class="todo-h"><input type="checkbox" data-todo="${i}" ${t.done?'checked':''} aria-label="完了：${esc(t.t)}"><span class="rank">${i+1}</span><span class="todo-t">${esc(t.t)}</span><button class="mv" data-act="todoup" data-v="${i}" ${i===0?'disabled':''} aria-label="優先順位を上げる">▲</button><button class="mv" data-act="tododown" data-v="${i}" ${i===n-1?'disabled':''} aria-label="優先順位を下げる">▼</button><button class="x" data-act="tododel" data-v="${i}" aria-label="削除">×</button></div><textarea data-memo="${i}" rows="2" placeholder="進捗状況を記入" aria-label="進捗状況：${esc(t.t)}">${esc(t.memo||'')}</textarea></li>`).join('');
+ return `<section class="pn todo-pn"><h2>${MOIS[R.getMonth()]} ${R.getFullYear()} のやること</h2>
+ <div class="frm" style="grid-template-columns:1fr auto;margin-bottom:12px"><input id="tdn" placeholder="新しいやること" autocomplete="off"><button class="go" data-act="todoadd">追加</button></div>
+ ${n?`<p class="mt">上にあるほど優先順位が高くなります。▲▼で並べ替えられます。</p><ol class="todos">${items}</ol>`:'<p class="mt">今月やりたいことを書き留めましょう。</p>'}</section>`}
 
 function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),
  cmp=(a,b)=>b?'前の期間比 '+(a>=b?'+':'')+Math.round((a-b)/b*100)+'%':'前の期間の記録なし';
- let gt=0,gd=0;
- if(P==='month'){const o=(S.goals[K(R).slice(0,7)]||{}).todos||[];gt=o.length;gd=o.filter(t=>t.done).length}
- else if(P==='year')Object.entries(S.goals).forEach(([k,o])=>{if(k.startsWith(R.getFullYear()+'-')){gt+=(o.todos||[]).length;gd+=(o.todos||[]).filter(t=>t.done).length}});
  const hasH=L().some(l=>l.genre==='俳句'),inR=S.fin.filter(e=>e.date>=g.a&&e.date<=g.b).sort(byDate),rl=inR.filter(e=>!e.w),cp=inR.filter(e=>e.w),fset=new Set(rl.map(finName));
  const card=(l,v,s,c)=>`<div class="st ${c||''}"><div class="sl">${l}</div><div class="sv">${v}</div><div class="ss">${s||'&nbsp;'}</div></div>`;
  const tbl=(h,o,u,mk)=>{const a=Object.entries(o).sort((x,y)=>y[1].a-x[1].a).slice(0,5);
@@ -277,8 +278,7 @@ function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),
  <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}${hasH?card('俳句',fmt(r.hk)+'句',cmp(r.hk,p.hk)):''}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊','','silver')}${card('完成',r.fw+'作品','','gold')}</div>
  <div class="two2"><section class="pn"><h2>読書ページ数の推移</h2>${chart(g.bk,'rp','read')}</section><section class="pn"><h2>執筆文字数の推移${hasH?'（俳句を除く）':''}</h2>${chart(g.bk,'wc','write')}</section></div>
  ${hasH?`<section class="pn"><h2>俳句の句数の推移</h2>${chart(g.bk,'hk','ev')}</section>`:''}
- <section class="pn"><h2>やることの達成状況</h2>${gt?pbar('完了',gd,gt,'件'):'<p class="mt">月または年の表示で、月間のやることの達成状況が見られます。</p>'}</section>
- <section class="pn two2">${tbl('読んだ本',r.bk,'ページ',1)}${tbl('書いた作品',r.wk,'字')}</section>
+  <section class="pn two2">${tbl('読んだ本',r.bk,'ページ',1)}${tbl('書いた作品',r.wk,'字')}</section>
  <section class="pn two2">${tbl('ジャンル別（読書）',r.gn,'ページ')}${tbl('ジャンル別（執筆）',r.wg,'字')}</section>
  ${lst('読了した本',rl,'silverp')}
  ${lst('完成した作品',cp,'goldp')}
@@ -292,15 +292,17 @@ async function decrypt(o,pass){
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},key,b64(o.data));
  return JSON.parse(new TextDecoder().decode(pt))}
 async function loadData(pass){
- let o;try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok)return;o=await r.json()}catch(e){return}
+ let o;try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok){dmsg='nofile';return render()}o=await r.json()}catch(e){dmsg='nofile';return render()}
  if(!pass){try{pass=localStorage.getItem(PK)}catch(e){}}
  if(!pass){dmsg='locked';return render()}
  try{const d=await decrypt(o,pass);S.ext=d.logs||[];S.fin=d.fin||[];S.syncedAt=d.generatedAt;dmsg='';save();try{localStorage.setItem(PK,pass)}catch(e){}}
  catch(e){dmsg='bad';try{localStorage.removeItem(PK)}catch(x){}}
  render()}
 function unlockBar(){
+ if(dmsg==='nofile')return `<div class="pn"><p class="mt" style="margin:0">連携データ（data.enc.json）がサイトにないため、パスフレーズの欄を出せません。GitHub の Actions の最新の実行が成功しているか確認してください。</p></div>`;
  if(dmsg)return `<div class="pn"><p class="mt" style="margin:0 0 8px">${dmsg==='bad'?'パスフレーズが違います。':'読書・執筆の連携データがあります。パスフレーズを入力してください（この端末に保存されます）。'}</p><div class="ub"><input id="pp" type="password" placeholder="パスフレーズ" autocomplete="off"><button class="go" data-act="unlock">解除</button></div></div>`;
- return S.syncedAt?`<p class="mt">連携データの更新：${new Date(S.syncedAt).toLocaleString('ja-JP')}</p>`:''}
+ return S.syncedAt?`<p class="mt">連携データの更新：${new Date(S.syncedAt).toLocaleString('ja-JP')}　<button data-act="resetpass">パスフレーズを入れ直す</button></p>`:''}
+
 function render(){
  $('#ttl').textContent=tab==='stats'?range().t:`${MOIS[R.getMonth()]} ${R.getFullYear()}`;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
@@ -327,10 +329,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='save')return saveEv();
  else if(a==='edel'){S.ev=S.ev.filter(x=>x.id!==ed.id);ed=null;save()}
  else if(a==='del'){S.lg=S.lg.filter(x=>x.id!==b.dataset.id);save()}
+ else if(a==='todoup'||a==='tododown'){const l=gget(K(R).slice(0,7)).todos,i=+v,j=a==='todoup'?i-1:i+1;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];save();render();const f=$(`[data-act="${a}"][data-v="${j}"]`);if(f&&!f.disabled)f.focus();return}
  else if(a==='todoadd')return addTodo();
  else if(a==='tododel'){gget(K(R).slice(0,7)).todos.splice(+v,1);save()}
  else if(a==='unlock')return loadData($('#pp').value);
+ else if(a==='resetpass'){try{localStorage.removeItem(PK)}catch(e){}dmsg='locked'}
  render()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.memo===undefined)return;const o=gget(K(R).slice(0,7)).todos[+t.dataset.memo];if(o){o.memo=t.value;save()}});
 document.addEventListener('change',e=>{const t=e.target;
  if(ed&&t.closest('.sheet')){readForm();if(t.name==='date'&&ed.end<ed.date)ed.end=ed.date;render();return}
  if(t.dataset.todo!==undefined){const o=gget(K(R).slice(0,7)).todos[+t.dataset.todo];o.done=t.checked;save();render()}});
