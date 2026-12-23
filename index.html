@@ -292,24 +292,19 @@ async function decrypt(o,pass){
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},key,b64(o.data));
  return JSON.parse(new TextDecoder().decode(pt))}
 async function loadData(pass){
- let o;try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok){dmsg='nofile';return render()}o=await r.json()}
- catch(e){dmsg=location.protocol.startsWith('http')?'neterr':'nofile';return render()}
+ let o;try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok)return;o=await r.json()}catch(e){return}
  if(!pass){try{pass=localStorage.getItem(PK)}catch(e){}}
  if(!pass){dmsg='locked';return render()}
- try{const d=await decrypt(o,pass);S.ext=d.logs||[];S.fin=d.fin||[];S.books=d.books||[];S.works=d.works||[];S.syncedAt=d.generatedAt;dmsg='';save();try{localStorage.setItem(PK,pass)}catch(e){}}
+ try{const d=await decrypt(o,pass);S.ext=d.logs||[];S.fin=d.fin||[];S.syncedAt=d.generatedAt;dmsg='';save();try{localStorage.setItem(PK,pass)}catch(e){}}
  catch(e){dmsg='bad';try{localStorage.removeItem(PK)}catch(x){}}
  render()}
-function syncBar(){
- const when=S.syncedAt?'最終同期：'+new Date(S.syncedAt).toLocaleString('ja-JP'):'';
- if(dmsg==='locked'||dmsg==='bad')return `<div class="pn"><p class="mt" style="margin:0 0 8px">${dmsg==='bad'?'パスフレーズが違います。':'読書・執筆アプリのデータがあります。パスフレーズを入力してください（この端末に保存されます）。'}</p><div class="ub"><input id="pp" type="password" placeholder="パスフレーズ" autocomplete="off"><button class="go" data-act="unlock">解除</button></div></div>`;
- const msg=dmsg==='nofile'?'同期データがまだありません。GitHub の Actions が成功しているか確認してください。':dmsg==='neterr'?'ネットワークに接続できません。':S.syncedAt?'同期済み':'';
- if(!msg)return '';
- return `<div class="pn sb"><span>${msg}${when&&dmsg?'（'+when+'）':when?'　'+when:''}</span><button data-act="reload">再読み込み</button>${S.syncedAt&&!dmsg?'<button data-act="resetpass">パスフレーズを変更</button>':''}</div>`}
-
+function unlockBar(){
+ if(dmsg)return `<div class="pn"><p class="mt" style="margin:0 0 8px">${dmsg==='bad'?'パスフレーズが違います。':'読書・執筆の連携データがあります。パスフレーズを入力してください（この端末に保存されます）。'}</p><div class="ub"><input id="pp" type="password" placeholder="パスフレーズ" autocomplete="off"><button class="go" data-act="unlock">解除</button></div></div>`;
+ return S.syncedAt?`<p class="mt">連携データの更新：${new Date(S.syncedAt).toLocaleString('ja-JP')}</p>`:''}
 function render(){
  $('#ttl').textContent=tab==='stats'?range().t:`${MOIS[R.getMonth()]} ${R.getFullYear()}`;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
- $('#main').innerHTML=(tab==='cal'?syncBar()+calView():tab==='goal'?goalsView():statsView())+(ed?composer():'');
+ $('#main').innerHTML=(tab==='cal'?unlockBar()+calView():tab==='goal'?goalsView():statsView())+(ed?composer():'');
  if(ed&&ed.f){ed.f=0;const t=$('.ti');if(t)t.focus()}}
 
 function shift(n){
@@ -335,8 +330,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='todoadd')return addTodo();
  else if(a==='tododel'){gget(K(R).slice(0,7)).todos.splice(+v,1);save()}
  else if(a==='unlock')return loadData($('#pp').value);
- else if(a==='reload')return loadData();
- else if(a==='resetpass'){try{localStorage.removeItem(PK)}catch(e){}dmsg='locked'}
  render()});
 document.addEventListener('change',e=>{const t=e.target;
  if(ed&&t.closest('.sheet')){readForm();if(t.name==='date'&&ed.end<ed.date)ed.end=ed.date;render();return}

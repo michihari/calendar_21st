@@ -70,25 +70,23 @@ const d = (rd[0] && rd[0].data) || {};
 const books = Object.fromEntries((d.books || []).map((b) => [b.id, b]));
 const logs = (d.sessions || []).map((x) => {
   const b = books[x.bookId] || {};
-  return { id: 'rd-' + x.id, date: x.date, type: 'read', name: b.title || '（不明な本）', genre: b.genre, amt: x.pages || 0, sp: x.startPage ?? null, ep: x.endPage ?? null, ext: 1 };
+  return { id: 'rd-' + x.id, date: x.date, type: 'read', name: b.title || '（不明な本）', genre: b.genre, amt: x.pages || 0, ext: 1 };
 });
 const fin = (d.books || []).filter((b) => b.finishedDate)
-  .map((b) => ({ id: 'fin-' + b.id, date: b.finishedDate, title: '読了：' + b.title, name: b.title, ext: 1 }));
+  .map((b) => ({ id: 'fin-' + b.id, date: b.finishedDate, title: '読了：' + b.title, ext: 1 }));
 
-const works = await all('shippitsu_works', 'id,name,category,status,completed_at');
+const works = await all('shippitsu_works', 'id,name,category,completed_at');
 const wk = Object.fromEntries(works.map((w) => [w.id, w]));
 for (const w of works) {
-  if (w.completed_at) fin.push({ id: 'wf-' + w.id, date: jst(w.completed_at), title: '完成：' + w.name, name: w.name, ext: 1, w: 1 });
+  if (w.completed_at) fin.push({ id: 'wf-' + w.id, date: jst(w.completed_at), title: '完成：' + w.name, ext: 1, w: 1 });
 }
-const recs = await all('shippitsu_records', 'id,work_id,date,amount,start_amount,end_amount');
+const recs = await all('shippitsu_records', 'id,work_id,date,amount');
 for (const r of recs) {
   const w = wk[r.work_id] || {};
-  logs.push({ id: 'wr-' + r.id, date: r.date, type: 'write', name: w.name || '（不明な作品）', genre: w.category, amt: r.amount || 0, sp: r.start_amount ?? null, ep: r.end_amount ?? null, ext: 1 });
+  logs.push({ id: 'wr-' + r.id, date: r.date, type: 'write', name: w.name || '（不明な作品）', genre: w.category, amt: r.amount || 0, ext: 1 });
 }
 
-const bookList = (d.books || []).map((b) => ({ title: b.title, genre: b.genre, status: b.status || '' }));
-const workList = works.map((w) => ({ name: w.name, category: w.category, status: w.status }));
-const payload = { generatedAt: new Date().toISOString(), logs, fin, books: bookList, works: workList };
+const payload = { generatedAt: new Date().toISOString(), logs, fin };
 const salt = randomBytes(16), iv = randomBytes(12);
 const key = pbkdf2Sync(PW, salt, 250000, 32, 'sha256');
 const c = createCipheriv('aes-256-gcm', key, iv);
