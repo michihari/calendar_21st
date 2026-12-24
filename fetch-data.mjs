@@ -22,9 +22,18 @@ if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ID))
 // 新方式の secret キー（sb_secret_…）は apikey だけ、従来の service_role（eyJ…）は両方のヘッダーで送る
 const H = K.startsWith('sb_') ? { apikey: K } : { apikey: K, Authorization: 'Bearer ' + K };
 const base = U.replace(/\/$/, '') + '/rest/v1/';
+// Supabase 側の時刻ずれ（PGRST303: JWT issued at future）は一時的なので、少し待って再試行する
+const req = async (url) => {
+  for (let i = 1; ; i++) {
+    const r = await fetch(url, { headers: H });
+    if (r.status !== 401 || i > 6 || !(await r.clone().text()).includes('PGRST303')) return r;
+    console.log(`Supabase の時刻ずれ（PGRST303）のため、${i * 2} 秒待って再試行します（${i}/6）`);
+    await new Promise((done) => setTimeout(done, i * 2000));
+  }
+};
 const get = async (path) => {
   let r;
-  try { r = await fetch(base + path, { headers: H }); }
+  try { r = await req(base + path); }
   catch (e) { fail('Supabase に接続できません（' + (e.cause?.code || e.message) + '）。SUPABASE_URL か、キーに余計な文字が入っていないか確認してください。'); }
   if (!r.ok) {
     const t = path.split('?')[0], body = (await r.text()).slice(0, 300);
@@ -49,7 +58,7 @@ const jst = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tok
 // 先に3つのテーブルをまとめて確認し、問題があれば一度にすべて報告する
 const probe = async (table, col) => {
   try {
-    const r = await fetch(`${base}${table}?select=${col}&limit=1`, { headers: H });
+    const r = await req(`${base}${table}?select=${col}&limit=1`);
     if (r.ok) return null;
     return { table, status: r.status, body: (await r.text()).slice(0, 200) };
   } catch (e) { return { table, status: 0, body: String(e.cause?.code || e.message) }; }
@@ -87,6 +96,12 @@ for (const r of recs) {
 }
 
 const payload = { generatedAt: new Date().toISOString(), logs, fin };
+// 予定の保存に使う URL と anon キー（暗号化したデータの中にだけ入れる）
+const anon = env('SUPABASE_ANON_KEY');
+const role = (() => { try { return JSON.parse(Buffer.from(anon.split('.')[1], 'base64url').toString()).role; } catch { return ''; } })();
+if (!anon) console.log('::warning::SUPABASE_ANON_KEY が未登録のため、予定は Supabase に保存されません。');
+else if (anon === K || anon.startsWith('sb_secret_') || role === 'service_role') console.log('::warning::SUPABASE_ANON_KEY に管理者用のキーが入っています。anon（公開）キーに入れ替えてください。今回は差し込みません。');
+else payload.cfg = { url: U.replace(/\/$/, ''), key: anon };
 const salt = randomBytes(16), iv = randomBytes(12);
 const key = pbkdf2Sync(PW, salt, 250000, 32, 'sha256');
 const c = createCipheriv('aes-256-gcm', key, iv);

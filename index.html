@@ -12,13 +12,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Calendar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1A2733">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-:root{--bg:#EEF1F3;--card:#fff;--ink:#1A2733;--mute:#66767F;--line:#D6DCE0;--read:#2D6A9F;--write:#D08A1E;--ev:#7B5EA7;--gold:#C9961A;--silver:#8E9AA8;
+:root{--bg:#FFFFFF;--card:#fff;--ink:#1A2733;--mute:#66767F;--line:#D6DCE0;--read:#2D6A9F;--write:#D08A1E;--ev:#7B5EA7;--gold:#C9961A;--silver:#8E9AA8;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;--gold:#E8B93C;--silver:#C3CCD6;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12181D;--card:#1B242B;--ink:#E6ECEF;--mute:#93A3AD;--line:#2C3841;--read:#5FA3D8;--write:#E5A54A;--ev:#A58BD0;--gold:#E8B93C;--silver:#C3CCD6;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
@@ -118,26 +117,56 @@ svg{width:100%;height:auto;display:block}
 .dng{color:#C2503F;border-color:transparent;background:none}.err{color:#C2503F;font-size:13px;margin:0}
 @media(max-width:640px){.ov{align-items:flex-end;padding:0}.sheet{border-radius:20px 20px 0 0;width:100%;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
-.todo-pn{max-width:680px;margin:0 auto 16px}
-.todos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.todo{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.todo-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.todo-h input{width:22px;height:22px;flex:none;margin:0}
-.rank{font-size:12px;font-weight:700;color:var(--mute);min-width:1.2em;text-align:center}
-.todo-t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
-.mv{padding:2px 9px;font-size:12px}.mv:disabled{opacity:.3;cursor:default}
-.todo textarea{display:block;width:100%;resize:vertical;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px;color:inherit}
-.todo.done{background:var(--bg)}.todo.done .todo-t{text-decoration:line-through;color:var(--mute)}.todo.done textarea{color:var(--mute);background:var(--card)}
+.app{overflow-x:clip}
+.cal{gap:0;background:transparent;border:0;border-radius:0;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.wh{background:transparent;border-bottom:1px solid var(--line)}
+.cell,.cell.blank{background:transparent;border-bottom:1px solid var(--line)}
+.cell.sel{box-shadow:none;background:color-mix(in srgb,var(--read) 12%,transparent);border-radius:10px}
+@keyframes inR{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes inL{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.cal.in-r{animation:inR .22s ease-out}.cal.in-l{animation:inL .22s ease-out}
+@media(prefers-reduced-motion:reduce){.cal.in-r,.cal.in-l{animation:none}}
+.mh{display:flex;align-items:center;gap:6px}
+#pk{border:0;background:none;font-size:14px;padding:8px 12px}
+.picker{max-width:360px;margin:10px 0 0}
+.picker select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mgrid button{padding:8px 0}.mgrid button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#main.sw-area{touch-action:pan-y}
+#main.in-r{animation:inR .22s ease-out}#main.in-l{animation:inL .22s ease-out}
+@media(prefers-reduced-motion:reduce){#main.in-r,#main.in-l{animation:none}}
+:root{color-scheme:light}
+.ch,.ch.ev,.ch.gold,.ch.silver{border:0}
+[hidden]{display:none!important}
+.td-wrap{max-width:680px;margin:0 auto}
+.td-head{display:flex;align-items:center;justify-content:space-between;min-height:44px}.td-head h2{margin:0}
+.td-head button{border:0;font-size:22px;padding:4px 12px}.td-head button.on{background:var(--ink);color:#fff}
+.td-list{list-style:none;margin:0;padding:0}
+.td-row{border-bottom:1px solid var(--line);background:#fff}
+.td-line{display:flex;align-items:center;gap:10px;min-height:48px}
+.td-line input{width:22px;height:22px;flex:none;margin:0}
+.td-name{flex:1;min-width:0;border:0;border-radius:0;background:none;padding:6px 0;text-align:left;display:flex;flex-direction:column}
+.td-name span{overflow-wrap:anywhere}.td-name small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-row.done .td-name span{text-decoration:line-through;color:var(--mute)}
+.grip{border:0;background:none;font-size:22px;padding:6px 12px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.td-row.drag{position:relative;z-index:1;box-shadow:0 4px 16px rgba(0,0,0,.16)}
+.td-row textarea,.td-add input{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;color:inherit;background:#fff}
+.td-row textarea{display:block;margin:0 0 10px;resize:vertical}
+.td-add{display:flex;justify-content:center;gap:8px;margin-top:16px}.td-add input{flex:1;min-width:0}
+.plus{width:48px;height:48px;flex:none;border-radius:50%;padding:0;font-size:24px;background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button.warn::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#C2503F;margin-left:3px;vertical-align:top}
+.sy{max-width:560px}.sy dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px}.sy dt{color:var(--mute)}.sy dd{margin:0}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
-<h1 id="ttl"></h1>
-<div class="nav"><button data-act="prev" aria-label="前へ">‹</button><button data-act="now">Aujourd'hui</button><button data-act="next" aria-label="次へ">›</button></div>
+<div class="mh"><h1 id="ttl"></h1><button id="pk" data-act="pick" aria-label="年と月を選ぶ" aria-expanded="false">▼</button></div>
+<div class="nav"><button data-act="now">Aujourd'hui</button></div>
 </header>
+<div id="picker"></div>
 <nav class="tabs" id="tabs">
-<button data-act="tab" data-v="cal">Calendrier</button><button data-act="tab" data-v="goal">À faire</button><button data-act="tab" data-v="stats">Stats</button>
+<button data-act="tab" data-v="cal">Calendrier</button><button data-act="tab" data-v="goal">À faire</button><button data-act="tab" data-v="stats">Stats</button><button data-act="tab" data-v="sync">Synchro</button>
 </nav>
 <main id="main"></main>
 </div>
@@ -259,23 +288,30 @@ function saveEv(){readForm();const e=ed,t=e.title.trim();
  if(!e.allday&&e.end===e.date&&e.time&&e.etime&&e.etime<=e.time){edErr='終了時刻は開始時刻より後にしてください。';return render()}
  const o={id:e.id||uid(),date:e.date,end:e.end>e.date?e.end:'',title:t,allday:e.allday,time:e.allday?'':e.time,etime:e.allday?'':e.etime,color:e.color,note:e.note.trim()};
  const i=S.ev.findIndex(x=>x.id===o.id);if(i>=0)S.ev[i]=o;else S.ev.push(o);
- sel=o.date;R=D(o.date);ed=null;edErr='';save();render()}
+ S.q.push({ev:o});
+ sel=o.date;R=D(o.date);ed=null;edErr='';save();render();syncEvents()}
 
-function goalsView(){const g=gget(K(R).slice(0,7)),n=g.todos.length;
- const items=g.todos.map((t,i)=>`<li class="todo${t.done?' done':''}"><div class="todo-h"><input type="checkbox" data-todo="${i}" ${t.done?'checked':''} aria-label="完了：${esc(t.t)}"><span class="rank">${i+1}</span><span class="todo-t">${esc(t.t)}</span><button class="mv" data-act="todoup" data-v="${i}" ${i===0?'disabled':''} aria-label="優先順位を上げる">▲</button><button class="mv" data-act="tododown" data-v="${i}" ${i===n-1?'disabled':''} aria-label="優先順位を下げる">▼</button><button class="x" data-act="tododel" data-v="${i}" aria-label="削除">×</button></div><textarea data-memo="${i}" rows="2" placeholder="進捗状況を記入" aria-label="進捗状況：${esc(t.t)}">${esc(t.memo||'')}</textarea></li>`).join('');
- return `<section class="pn todo-pn"><h2>${MOIS[R.getMonth()]} ${R.getFullYear()} のやること</h2>
- <div class="frm" style="grid-template-columns:1fr auto;margin-bottom:12px"><input id="tdn" placeholder="新しいやること" autocomplete="off"><button class="go" data-act="todoadd">追加</button></div>
- ${n?`<p class="mt">上にあるほど優先順位が高くなります。▲▼で並べ替えられます。</p><ol class="todos">${items}</ol>`:'<p class="mt">今月やりたいことを書き留めましょう。</p>'}</section>`}
+let tedit=false,tadd=false,topen=-1,drag=null;
+function goalsView(){const g=gget(K(R).slice(0,7));
+ const rows=g.todos.map((t,i)=>`<li class="td-row${t.done?' done':''}" data-i="${i}"><div class="td-line"><input type="checkbox" data-todo="${i}" ${t.done?'checked':''} aria-label="完了：${esc(t.t)}"><button class="td-name" data-act="todoopen" data-v="${i}" aria-expanded="${topen===i}"><span>${esc(t.t)}</span>${t.memo&&topen!==i?`<small>${esc(t.memo.split('\n')[0])}</small>`:''}</button>${tedit?`<button class="grip" data-grip="${i}" aria-label="並べ替え：${esc(t.t)}">⇕</button><button class="x" data-act="tododel" data-v="${i}" aria-label="削除：${esc(t.t)}">×</button>`:''}</div>${topen===i?`<textarea data-memo="${i}" rows="3" placeholder="進捗状況" aria-label="進捗状況：${esc(t.t)}">${esc(t.memo||'')}</textarea>`:''}</li>`).join('');
+ return `<section class="td-wrap"><div class="td-head"><h2>やること</h2>${g.todos.length?`<button data-act="todoedit" class="${tedit?'on':''}" aria-pressed="${tedit}" aria-label="優先順位の変更">⇕</button>`:''}</div><ul class="td-list">${rows}</ul><div class="td-add">${tadd?'<input id="tdn" autocomplete="off" aria-label="新しいやること">':''}<button class="plus" data-act="${tadd?'todoadd':'todonew'}" aria-label="追加">＋</button></div></section>`}
+function moveTodo(i,j){const l=gget(K(R).slice(0,7)).todos;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];topen=-1;save();render();const f=$(`[data-grip="${j}"]`);if(f)f.focus()}
+// ⇕ をつかんで並べ替える（つかんだ行は動かさず、隣の行を入れ替える）
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.grip');if(!h)return;e.preventDefault();drag=h.closest('.td-row');drag.classList.add('drag')});
+document.addEventListener('pointermove',e=>{if(!drag)return;const list=drag.parentNode,a=drag.previousElementSibling,b=drag.nextElementSibling,mid=x=>{const r=x.getBoundingClientRect();return r.top+r.height/2};
+ if(a&&e.clientY<mid(a))list.insertBefore(a,drag.nextSibling);else if(b&&e.clientY>mid(b))list.insertBefore(b,drag)});
+const drop=()=>{if(!drag)return;const g=gget(K(R).slice(0,7)),order=[...drag.parentNode.children].map(x=>+x.dataset.i);g.todos=order.map(i=>g.todos[i]);drag=null;topen=-1;save();render()};
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 
 function statsView(){const g=range(),r=agg(g.a,g.b),p=agg(g.pa,g.pb),
  cmp=(a,b)=>b?'前の期間比 '+(a>=b?'+':'')+Math.round((a-b)/b*100)+'%':'前の期間の記録なし';
  const hasH=L().some(l=>l.genre==='俳句'),inR=S.fin.filter(e=>e.date>=g.a&&e.date<=g.b).sort(byDate),rl=inR.filter(e=>!e.w),cp=inR.filter(e=>e.w),fset=new Set(rl.map(finName));
  const card=(l,v,s,c)=>`<div class="st ${c||''}"><div class="sl">${l}</div><div class="sv">${v}</div><div class="ss">${s||'&nbsp;'}</div></div>`;
- const tbl=(h,o,u,mk)=>{const a=Object.entries(o).sort((x,y)=>y[1].a-x[1].a).slice(0,5);
+ const tbl=(h,o,u,mk)=>{const a=Object.entries(o).sort((x,y)=>y[1].a-x[1].a).slice(0,mk?Infinity:5);
   return `<div><h3>${h}</h3>${a.length?a.map(([n,v])=>`<div class="tr"><span>${esc(n)}${mk&&fset.has(n)?' ✓':''}</span><span>${fmt(v.a)}${v.u||u}</span></div>`).join(''):'<p class="mt">この期間の記録はありません</p>'}</div>`};
  const lst=(h,a,c)=>`<section class="pn ${c}"><h2>${h}</h2>${a.length?a.map(e=>`<div class="tr"><span>${esc(finName(e))}</span><span>${dm(e.date)}</span></div>`).join(''):'<p class="mt">この期間の記録はありません</p>'}</section>`;
   return `<div class="seg">${[['week','週'],['month','月'],['year','年']].map(([k,l])=>`<button data-act="per" data-v="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>
- <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}${hasH?card('俳句',fmt(r.hk)+'句',cmp(r.hk,p.hk)):''}${card('予定',r.ev+'件')}${card('読了',r.fin+'冊','','silver')}${card('完成',r.fw+'作品','','gold')}</div>
+ <div class="grid">${card('読書',fmt(r.rp)+'ページ',cmp(r.rp,p.rp))}${card('執筆',fmt(r.wc)+'字',cmp(r.wc,p.wc))}${hasH?card('俳句',fmt(r.hk)+'句',cmp(r.hk,p.hk)):''}${card('読了',r.fin+'冊','','silver')}</div>
  <div class="two2"><section class="pn"><h2>読書ページ数の推移</h2>${chart(g.bk,'rp','read')}</section><section class="pn"><h2>執筆文字数の推移${hasH?'（俳句を除く）':''}</h2>${chart(g.bk,'wc','write')}</section></div>
  ${hasH?`<section class="pn"><h2>俳句の句数の推移</h2>${chart(g.bk,'hk','ev')}</section>`:''}
   <section class="pn two2">${tbl('読んだ本',r.bk,'ページ',1)}${tbl('書いた作品',r.wk,'字')}</section>
@@ -291,61 +327,107 @@ async function decrypt(o,pass){
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.salt),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},key,b64(o.data));
  return JSON.parse(new TextDecoder().decode(pt))}
+// 予定の保存（Supabase の関数を、同じパスフレーズで呼び出す）
+S.q=S.q||[];
+let CFG=null,PW='',ems='',busy=false;
+async function rpc(fn,body){
+ const h={apikey:CFG.key,'Content-Type':'application/json'};if(CFG.key.startsWith('eyJ'))h.Authorization='Bearer '+CFG.key;
+ const r=await fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(Object.assign({p_pass:PW},body))});
+ const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}throw new Error(m)}
+ return t?JSON.parse(t):null}
+async function syncEvents(){
+ if(!CFG||!PW||busy)return;busy=true;let ok=false;
+ try{
+  if(!S.evm){S.ev.forEach(e=>S.q.push({ev:e}));S.evm=1;save()}
+  while(S.q.length){const o=S.q[0];if(o.del)await rpc('cal_delete',{p_id:o.del});else await rpc('cal_save',{p_event:o.ev});S.q.shift();save()}
+  const list=await rpc('cal_list',{});
+  if(!S.q.length){S.ev=list||[];save()}
+  ems='';ok=true}
+ catch(e){ems=/wrong passphrase/.test(e.message)?'Supabase に設定したパスフレーズが一致しません。':/cal_(list|save|delete)/.test(e.message)?'Supabase の準備（calendar-setup.sql の実行）がまだです。':e.message}
+ busy=false;
+ if(ok&&S.q.length)return syncEvents();
+ const f=document.activeElement;if(!ed&&!drag&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)))render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncEvents()});
 async function loadData(pass){
  let o;try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok){dmsg='nofile';return render()}o=await r.json()}catch(e){dmsg='nofile';return render()}
  if(!pass){try{pass=localStorage.getItem(PK)}catch(e){}}
  if(!pass){dmsg='locked';return render()}
- try{const d=await decrypt(o,pass);S.ext=d.logs||[];S.fin=d.fin||[];S.syncedAt=d.generatedAt;dmsg='';save();try{localStorage.setItem(PK,pass)}catch(e){}}
+ try{const d=await decrypt(o,pass);S.ext=d.logs||[];S.fin=d.fin||[];S.syncedAt=d.generatedAt;dmsg='';CFG=d.cfg||null;PW=pass;save();try{localStorage.setItem(PK,pass)}catch(e){}}
  catch(e){dmsg='bad';try{localStorage.removeItem(PK)}catch(x){}}
- render()}
-function unlockBar(){
- if(dmsg==='nofile')return `<div class="pn"><p class="mt" style="margin:0">連携データ（data.enc.json）がサイトにないため、パスフレーズの欄を出せません。GitHub の Actions の最新の実行が成功しているか確認してください。</p></div>`;
- if(dmsg)return `<div class="pn"><p class="mt" style="margin:0 0 8px">${dmsg==='bad'?'パスフレーズが違います。':'読書・執筆の連携データがあります。パスフレーズを入力してください（この端末に保存されます）。'}</p><div class="ub"><input id="pp" type="password" placeholder="パスフレーズ" autocomplete="off"><button class="go" data-act="unlock">解除</button></div></div>`;
- return S.syncedAt?`<p class="mt">連携データの更新：${new Date(S.syncedAt).toLocaleString('ja-JP')}　<button data-act="resetpass">パスフレーズを入れ直す</button></p>`:''}
+ render();if(!dmsg)syncEvents()}
+function syncView(){
+ if(dmsg==='nofile')return `<section class="pn sy"><p>連携データがありません（GitHub の Actions を確認してください）。</p><button data-act="reload">再読み込み</button></section>`;
+ if(dmsg)return `<section class="pn sy">${dmsg==='bad'?'<p class="err">パスフレーズが違います。</p>':''}<div class="ub"><input id="pp" type="password" placeholder="パスフレーズ" autocomplete="off"><button class="go" data-act="unlock">解除</button></div></section>`;
+ const ev=!CFG?'この端末のみ（SUPABASE_ANON_KEY が未登録）':ems?`<span class="err">未送信 ${S.q.length}件：${esc(ems)}</span> <button data-act="retry">再試行</button>`:S.q.length?'保存中…':'Supabase に保存済み';
+ return `<section class="pn sy"><dl><dt>読書・執筆</dt><dd>${S.syncedAt?'最終同期 '+new Date(S.syncedAt).toLocaleString('ja-JP'):'読み込み中…'}</dd><dt>予定</dt><dd>${ev}</dd></dl><button data-act="reload">再読み込み</button> <button data-act="resetpass">パスフレーズを入れ直す</button></section>`}
 
+let pk=false,py=R.getFullYear();
+function goTo(d){R=d;topen=-1;tadd=false;const ym=K(R).slice(0,7);if(sel.slice(0,7)!==ym){const t=K(new Date());sel=t.slice(0,7)===ym?t:ym+'-01'}}
+function picker(){const now=new Date().getFullYear(),lo=Math.min(now-5,py),hi=Math.max(now+5,py),yr=tab==='stats'&&P==='year';
+ let o='';for(let y=lo;y<=hi;y++)o+=`<option value="${y}"${y===py?' selected':''}>${y}</option>`;
+ return `<div class="pn picker"><select name="yy" aria-label="年">${o}</select>${yr?'':`<div class="mgrid">${MOIS.map((m,i)=>`<button data-act="pickm" data-v="${i}" class="${py===R.getFullYear()&&i===R.getMonth()?'on':''}">${m}</button>`).join('')}</div>`}</div>`}
 function render(){
- $('#ttl').textContent=tab==='stats'?range().t:`${MOIS[R.getMonth()]} ${R.getFullYear()}`;
- document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
- $('#main').innerHTML=(tab==='cal'?unlockBar()+calView():tab==='goal'?goalsView():statsView())+(ed?composer():'');
+ $('#picker').innerHTML=pk?picker():'';$('#pk').setAttribute('aria-expanded',String(pk));
+ $('#main').classList.toggle('sw-area',tab==='stats');
+ $('#pk').hidden=$('[data-act=now]').hidden=tab==='sync';
+ $('#ttl').textContent=tab==='sync'?'Synchro':tab==='stats'?range().t:`${MOIS[R.getMonth()]} ${R.getFullYear()}`;
+ document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.v===tab);if(b.dataset.v==='sync')b.classList.toggle('warn',!!(dmsg||ems))});
+ $('#main').innerHTML=(tab==='cal'?calView():tab==='goal'?goalsView():tab==='sync'?syncView():statsView())+(ed?composer():'');
  if(ed&&ed.f){ed.f=0;const t=$('.ti');if(t)t.focus()}}
 
 function shift(n){
  if(tab==='stats'&&P==='week')R=addD(R,7*n);else if(tab==='stats'&&P==='year')R=addM(R,12*n);else R=addM(R,n);
  const ym=K(R).slice(0,7);if(sel.slice(0,7)!==ym){const t=K(new Date());sel=t.slice(0,7)===ym?t:ym+'-01'}}
 
-function addTodo(){const i=$('#tdn'),v=i.value.trim();if(!v)return i.focus();gget(K(R).slice(0,7)).todos.push({t:v,done:false});save();render()}
+function addTodo(){const v=$('#tdn').value.trim();if(!v){tadd=false;return render()}gget(K(R).slice(0,7)).todos.push({t:v,done:false});save();render();$('#tdn').focus()}
 
+// カレンダーを左右にスライドして月をめくる
+let sx=null,sy=0,swiped=false;
+document.addEventListener('pointerdown',e=>{swiped=false;if(!e.target.closest(tab==='stats'?'#main':'.cal')){sx=null;return}sx=e.clientX;sy=e.clientY});
+// 選択欄の外を押したら閉じる
+document.addEventListener('click',e=>{if(pk&&!e.target.closest('.picker,#pk')){pk=false;render()}});
+document.addEventListener('pointercancel',()=>{sx=null});
+document.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
+ if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
+ swiped=true;setTimeout(()=>{swiped=false},300);const n=dx<0?1:-1;pk=false;shift(n);render();const c=$(tab==='stats'?'#main':'.cal');if(c){c.classList.remove('in-r','in-l');void c.offsetWidth}if(c)c.classList.add(n>0?'in-r':'in-l')});
+document.addEventListener('click',e=>{if(swiped){swiped=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
  if(a==='close'){if(b.classList.contains('ov')&&e.target!==b)return;ed=null}
- else if(a==='tab')tab=v;
+ else if(a==='tab'){tab=v;pk=false;tedit=tadd=false;topen=-1}
  else if(a==='day')sel=v;
  else if(a==='per')P=v;
- else if(a==='prev')shift(-1);
- else if(a==='next')shift(1);
+ else if(a==='pick'){pk=!pk;py=R.getFullYear()}
+ else if(a==='pickm'){goTo(new Date(py,+v,1));pk=false}
  else if(a==='now'){R=new Date();sel=K(R)}
  else if(a==='new')openNew();
  else if(a==='edit')openEdit(b.dataset.id);
  else if(a==='color'){readForm();ed.color=v}
  else if(a==='save')return saveEv();
- else if(a==='edel'){S.ev=S.ev.filter(x=>x.id!==ed.id);ed=null;save()}
+ else if(a==='edel'){S.ev=S.ev.filter(x=>x.id!==ed.id);S.q.push({del:ed.id});ed=null;save();syncEvents()}
+ else if(a==='retry')return syncEvents();
  else if(a==='del'){S.lg=S.lg.filter(x=>x.id!==b.dataset.id);save()}
- else if(a==='todoup'||a==='tododown'){const l=gget(K(R).slice(0,7)).todos,i=+v,j=a==='todoup'?i-1:i+1;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];save();render();const f=$(`[data-act="${a}"][data-v="${j}"]`);if(f&&!f.disabled)f.focus();return}
+ else if(a==='todonew'){tadd=true;render();$('#tdn').focus();return}
  else if(a==='todoadd')return addTodo();
- else if(a==='tododel'){gget(K(R).slice(0,7)).todos.splice(+v,1);save()}
+ else if(a==='todoedit'){tedit=!tedit;topen=-1}
+ else if(a==='todoopen')topen=topen===+v?-1:+v;
+ else if(a==='reload')return loadData();
+ else if(a==='tododel'){const l=gget(K(R).slice(0,7)).todos;l.splice(+v,1);topen=-1;if(!l.length)tedit=false;save()}
  else if(a==='unlock')return loadData($('#pp').value);
- else if(a==='resetpass'){try{localStorage.removeItem(PK)}catch(e){}dmsg='locked'}
+ else if(a==='resetpass'){try{localStorage.removeItem(PK)}catch(e){}dmsg='locked';PW=''}
  render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.memo===undefined)return;const o=gget(K(R).slice(0,7)).todos[+t.dataset.memo];if(o){o.memo=t.value;save()}});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.name==='yy'){py=+t.value;if(tab==='stats'&&P==='year'){goTo(new Date(py,0,1));pk=false}render();return}
  if(ed&&t.closest('.sheet')){readForm();if(t.name==='date'&&ed.end<ed.date)ed.end=ed.date;render();return}
  if(t.dataset.todo!==undefined){const o=gget(K(R).slice(0,7)).todos[+t.dataset.todo];o.done=t.checked;save();render()}});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&ed){ed=null;render();return}
+ if(e.key==='Escape'&&(ed||pk||tadd||tedit)){ed=null;pk=tadd=tedit=false;render();return}
+ const h=e.target.closest&&e.target.closest('.grip');if(h&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const i=+h.dataset.grip;return moveTodo(i,e.key==='ArrowUp'?i-1:i+1)}
  if(e.key!=='Enter')return;
  if(ed&&e.target.name==='title'){e.preventDefault();saveEv()}
  else if(e.target.dataset&&e.target.dataset.act==='edit'){openEdit(e.target.dataset.id);render()}
  else if(e.target.id==='pp')loadData(e.target.value);
- else if(e.target.closest('.frm')&&e.target.id==='tdn')addTodo()});
+ else if(e.target.id==='tdn'&&!e.isComposing)addTodo()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 loadData();
