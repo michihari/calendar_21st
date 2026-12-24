@@ -44,6 +44,7 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SUPABASE_USER_ID: ${{ secrets.SUPABASE_USER_ID }}
           DATA_PASSPHRASE: ${{ secrets.DATA_PASSPHRASE }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           if [ -f fetch-data.mjs ]; then node fetch-data.mjs site/data.enc.json
           elif [ -f scripts/fetch-data.mjs ]; then node scripts/fetch-data.mjs site/data.enc.json
